@@ -116,7 +116,7 @@ only from the app itself, from `data:`/`blob:` URLs, from the map tile server (`
 from the origins in `imageSources`. A Markdown image in text someone typed
 (`![x](https://tracker.example/p.png)`) then never loads, even where an app forgot
 `escapeMarkdown` ([User text in Markdown](concepts.md#user-text-in-markdown)). Only images are
-restricted: scripts and styles are not. HTML components (`st.html`-style `components.html`) run
+restricted: scripts and styles are not. HTML components (`st.components.html`) run
 inside the page's policy, so their images follow the same rule; `st.iframe` pages from other sites
 have their own.
 

@@ -617,7 +617,7 @@ void dialog(string title, void delegate(St) body_, string width = "small", bool 
 ```d
 void closeDialog()
 ```
-Close the dialog whose body is running: remove its `openKey` (if it has one) and rerun the whole app, in which the dialog is not drawn again. Dialogs below a nested one stay open.
+Close the dialog whose body is running: remove its `openKey` (if it has one) and rerun the whole app, in which the dialog is not drawn again. A dialog below a nested one stays open when it is opened from session state (e.g. its own `openKey`).
 
 ```d
 StatusContainer status(string label, bool expanded = false, string state = "running")
