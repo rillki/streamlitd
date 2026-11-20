@@ -312,6 +312,13 @@ auto rows = blocking(() {                 // e.g. an ODBC query
 st.write("Rows:", rows.length);
 ```
 
+**Finding them.** A watchdog on each thread notices when something held it for a second or more
+(`[server] slowRunWarningMs`, 0 = off) and logs the page that ran there last:
+
+```
+streamlitd: a thread was held for 1.8 s, last run on it: page /reports; calls that block (...) stall other sessions on it: wrap them in blocking(...)
+```
+
 The load test (`tests/load/load.mjs`) checks this: while one session blocks for 1.5 s, 199 others
 finish their runs in about 40 ms.
 
@@ -353,6 +360,9 @@ st.markdown("**" ~ escapeMarkdown(title) ~ "** was saved"); // your formatting, 
 ```
 
 Tables (`st.dataframe`, `st.table`), inputs and the navigation show text as text already.
+
+As a safety net, `[server] externalImages = false` stops the page from loading images from other
+sites at all ([Configuration](configuration.md#blocking-images-from-other-sites)).
 
 ## Errors
 

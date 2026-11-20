@@ -182,6 +182,10 @@ if (!sel.empty)
   selected rows leave the frame (deleted, filtered out), they leave the selection too, instead of
   their row numbers selecting whatever rows came next. Without a `rowKey`, the selection is cleared
   when the number of rows changes.
+- `sel.changed` is true only in the run in which the viewer changed the selection. To open an
+  editor for the selected row, check it (or pass `onChange:`), not just `!sel.empty`: a selection
+  stays, so the editor would open again on every rerun:
+  `if (sel.changed && !sel.empty) st.session["editing"] = sel.keys[0].get!string;`
 - Keyboard: Tab into the table, ↑/↓/Home/End move, Space or Enter selects. In `single-cell`
   mode, ←/→ move between cells.
 - The selected row keeps the focus after the rerun. A table with a `key` keeps its scroll position
@@ -388,5 +392,6 @@ button is on the page; it does not rerun the app.
 when the CSV is opened in a spreadsheet ("CSV injection"). `toCsv(',', true)` puts a `'` before
 text that starts with `=`, `+`, `-`, `@`, Tab or CR (numbers stay as they are). Use it for exports
 of data that users typed: ticket titles, names, comments.
+The "⬇ CSV" button of the tables applies the same rule to its exports.
 
 The upload limit is set by `--max-upload-mb` or `[server] maxUploadSize` (default 200 MB).

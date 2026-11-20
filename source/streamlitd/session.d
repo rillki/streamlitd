@@ -150,6 +150,11 @@ final class AppSession
 	package FragmentInfo[string] newFragments;
 	/// Dialog bodies running now (innermost last), so `st.dialog` inside one nests in it.
 	package St[] dialogStack;
+	/// The fragment ids of those dialogs, and the `openKey` of each dialog drawn (fid → key).
+	package string[] dialogFids;
+	package string[string] dialogOpenKeys;
+	/// Widgets whose value the user changed for this run (`TableSelection.changed`).
+	package bool[string] changedIds;
 	/// Ids of registered fragments (guarded by `lock`; readable from the receiving task).
 	private bool[string] knownFragments;
 	private string[][string] fragmentTopics; // fid → topics, under `lock` (read from other threads)
@@ -599,6 +604,10 @@ final class AppSession
 				pagePath = pendingPage;
 			pendingQuerySet = pendingPageSet = false;
 		}
+		{
+			import streamlitd.watchdog : noteRun;
+			noteRun(pagePath, fragmentId); // for the slow-run warning
+		}
 
 		internals.remove("clearingForm");
 		if (triggerId !is null)
@@ -640,11 +649,15 @@ final class AppSession
 
 		// apply widget updates
 		string[] changed;
+		changedIds = null;
 		foreach (wid, v; updates)
 		{
 			auto old = wid in widgetValues;
 			if (old is null || *old != v)
+			{
 				changed ~= wid;
+				changedIds[wid] = true;
+			}
 			widgetValues[wid] = v;
 			if (auto m = wid in widgetMeta)
 				if (m.key.length && m.decode !is null)
@@ -670,7 +683,7 @@ final class AppSession
 						m.onChange();
 			running = true;
 
-			scope (exit) dialogStack = null;
+			scope (exit) { dialogStack = null; dialogFids = null; }
 			if (isFragment)
 			{
 				if (fragmentId.length > 2 && fragmentId[0 .. 2] == "d:")

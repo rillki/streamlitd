@@ -48,7 +48,15 @@ struct OidcProvider
 	string metadataUrl;
 	string scope_ = "openid profile email";
 	Json metadata; // fetched lazily
+	/// Did the provider answer the last check? Unknown (never checked) counts as up. The login
+	/// page hides the button of a provider that is down.
+	Reach reach;
+	package long checkedAt; // Clock.currStdTime of the last check
+	package bool checking;
 }
+
+/// Whether an OIDC provider answered its metadata request.
+enum Reach { unknown, up, down }
 
 /// Resolved auth configuration.
 struct AuthConfig
@@ -386,7 +394,8 @@ private string ssoButtons(const ref AuthConfig c, string next, string invite)
 {
 	string r;
 	foreach (p; c.providers)
-		r ~= `<a class="sso" href="` ~ esc(basePrefix(c) ~ "auth/login?provider=" ~ q(p.name)
+		if (p.reach != Reach.down)
+			r ~= `<a class="sso" href="` ~ esc(basePrefix(c) ~ "auth/login?provider=" ~ q(p.name)
 			~ (next.length ? "&next=" ~ q(next) : "") ~ (invite.length ? "&invite=" ~ q(invite) : "")) ~ `">Continue with ` ~ esc(p.label) ~ `</a>`;
 	return r;
 }
@@ -400,7 +409,10 @@ private string loginPage(AuthConfig* c, string error, string next, string userna
 			~ field("u", "Username", "username", "text", username, "username", true, !username.length)
 			~ field("p", "Password", "password", "password", null, "current-password", true, username.length > 0)
 			~ `<button type="submit">Sign in</button></form>`;
+	checkProviders(c);
 	auto sso = ssoButtons(*c, next, null);
+	if (!form.length && !sso.length && c.providers.length)
+		sso = `<p class="muted">Single sign-on is unavailable right now. Try again in a minute.</p>`;
 	string links;
 	if (c.accounts.signupOpen)
 		links = `<p class="links">No account? <a href="` ~ esc(basePrefix(*c) ~ "auth/register" ~ (next.length ? "?next=" ~ q(next) : ""))
@@ -433,6 +445,7 @@ private string registerPage(AuthConfig* c, string error, string next, string inv
 		~ field("p2", "Repeat the password", "password2", "password", null, "new-password", true)
 		~ (c.accounts.inviteRequired ? field("i", "Invite code", "invite", "text", invite, "off", true) : "")
 		~ `<button type="submit">Create account</button></form>`;
+	checkProviders(c);
 	auto sso = ssoButtons(*c, next, invite);
 	auto note = first ? `<p class="muted" data-testid="first-admin-note">The first account becomes the administrator of this app.</p>`
 		: s.registration == Registration.approval ? `<p class="muted">An administrator approves new accounts before you can sign in.</p>` : "";
@@ -502,6 +515,7 @@ private string throttleMessage(AuthConfig* c)
 /// `/oauth2callback` on the router.
 void registerAuthRoutes(URLRouter router, AuthConfig* c)
 {
+	checkProviders(c, true); // runs once the event loop starts
 	router.get("/auth/login", (HTTPServerRequest req, HTTPServerResponse res) {
 		auto next = req.query.get("next", "");
 		auto prov = req.query.get("provider", null);
@@ -715,12 +729,51 @@ private Json providerMetadata(OidcProvider* p)
 	import vibe.stream.operations : readAllUTF8;
 	if (p.metadata.type == Json.Type.object)
 		return p.metadata;
-	auto r = requestHTTP(p.metadataUrl);
+	import vibe.http.client : HTTPClientSettings;
+	import core.time : seconds;
+	auto settings = new HTTPClientSettings;
+	settings.connectTimeout = 5.seconds;
+	settings.readTimeout = 10.seconds;
+	auto r = requestHTTP(p.metadataUrl, null, settings);
 	scope (exit) r.dropBody();
 	if (r.statusCode != 200)
 		throw new Exception("OIDC metadata request failed: HTTP " ~ r.statusCode.to!string);
 	p.metadata = parseJsonString(r.bodyReader.readAllUTF8());
 	return p.metadata;
+}
+
+/// Check in the background whether the providers answer; the login page hides the buttons of
+/// those that don't. `force` = check now, otherwise only when the last check is over 10 s old.
+package void checkProviders(AuthConfig* c, bool force = false)
+{
+	import vibe.core.core : runTask;
+	immutable now = Clock.currStdTime;
+	foreach (i; 0 .. c.providers.length)
+	{
+		auto p = &c.providers[i];
+		if (p.checking || p.reach == Reach.up || (!force && now - p.checkedAt < 10 * 10_000_000L))
+			continue;
+		p.checking = true;
+		p.checkedAt = now;
+		runTask((OidcProvider* p) nothrow {
+			try
+			{
+				p.metadata = Json.undefined; // ask again
+				providerMetadata(p);
+				if (p.reach == Reach.down)
+					stderr.writeln("streamlitd: OIDC provider \"", p.name, "\" answers again: its button is shown");
+				p.reach = Reach.up;
+			}
+			catch (Exception e)
+			{
+				if (p.reach != Reach.down)
+					try stderr.writeln("streamlitd: OIDC provider \"", p.name, "\" unreachable (", e.msg,
+						"): its button is hidden until it answers"); catch (Exception) {}
+				p.reach = Reach.down;
+			}
+			p.checking = false;
+		}, p);
+	}
 }
 
 private void startOidc(ref AuthConfig c, string provName, HTTPServerRequest req, HTTPServerResponse res,
@@ -845,6 +898,11 @@ unittest
 		"google":{"client_id":"cid","client_secret":"s","server_metadata_url":"https://x/.well-known"},
 		"users":{"ann":{"password_hash":"x","name":"Ann"}}}`), "", new MemoryUserStore);
 	assert(c.enabled && c.hasPasswords && c.providers.length == 1 && c.providers[0].name == "google");
+	// a provider that didn't answer has no button; one never checked has
+	assert(ssoButtons(c, null, null).canFind("Continue with"));
+	c.providers[0].reach = Reach.down;
+	assert(!ssoButtons(c, null, null).canFind("Continue with"));
+	c.providers[0].reach = Reach.unknown;
 	assert(c.accounts.settings.registration == Registration.off); // users configured: no sign-up by default
 	import std.exception : assertThrown;
 	assertThrown(loadAuthConfig(Json.emptyObject, parseJsonString(`{"users":{"a":{}},"cookie_secret":"short"}`), ""));

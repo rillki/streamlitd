@@ -212,7 +212,7 @@ final class AppTest
 	}
 
 	/// Close a dialog like the user does with × or Esc (call `run()` afterwards). Without
-	/// `onDismiss` the server never hears of it, so this throws.
+	/// `onDismiss` or `openKey` the server never hears of it, so this throws.
 	AppTest dismissDialog(string title)
 	{
 		foreach (k, el; treeEls)
@@ -221,7 +221,7 @@ final class AppTest
 			{
 				auto did = el["dismissId"].opt!string(null);
 				if (!did.length)
-					throw new Exception("dialog '" ~ title ~ "' has no onDismiss");
+					throw new Exception("dialog '" ~ title ~ "' has no onDismiss or openKey");
 				sess.requestRerun(null, did, Json(true));
 				return this;
 			}

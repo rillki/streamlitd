@@ -43,6 +43,8 @@ window.StCalendar = (function () {
     const wrap = h("div", { class: "cal-wrap", "data-testid": "st-calendar-grid" });
     if (el.height > 0) wrap.style.maxHeight = el.height + "px";
     node.wrap.appendChild(wrap);
+    // what the server left out of bad data (a range over ten years, items ending before they start)
+    if (el.note) node.wrap.appendChild(h("div", { class: "cal-note", role: "note", text: el.note }));
 
     function visibleRows() {
       const out = [];

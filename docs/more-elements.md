@@ -300,6 +300,11 @@ it. Rows with a `parent` are shown under it when it is opened (`expanded:` level
 - `outline: true` draws it hollow (e.g. planned rather than done);
 - more than three markers on one day collapse into "+N".
 
+Bad data doesn't break the page: a range over ten years (say, from a mistyped 9999-12-31) is cut to
+the ten years around `today`, and items that end before they start are left out. A note under the
+grid says so, and the log has it too. Mistakes in the code (an unknown row, a bad `unit` or
+`shape`, `end` before `start`) still raise an error.
+
 **Rows** (`GridRow(id, label, parent, summary, progress, expected)`):
 - the summary column shows `summary` text and a bar for `progress` (0–1);
 - `expected` puts a mark on that bar, e.g. how far along it should be by today.

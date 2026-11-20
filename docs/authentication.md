@@ -570,6 +570,13 @@ The login flow uses the OIDC **authorization code** flow:
    token's issuer, audience, expiry and nonce.
 5. It sets the session cookie and redirects to the app.
 
+**A provider that doesn't answer.** At startup streamlitd fetches each provider's
+`server_metadata_url`. When that fails, the login page hides the provider's button and the log
+says why (`OIDC provider "company" unreachable (...): its button is hidden until it answers`). It
+tries again when the login page is shown, at most every 10 seconds, and the button comes back once
+the provider answers. Profile pictures from a provider need its image host in
+`[server] imageSources` when `externalImages = false` ([Configuration](configuration.md#blocking-images-from-other-sites)).
+
 **SSO users in the user store:** on their first sign-in, SSO users are added to the user store
 (as `<provider>:<sub>`), so admins can give them roles or disable them in the admin panel. The
 registration mode applies to them too:

@@ -172,8 +172,16 @@ options are ignored with a warning. See [Configuration](configuration.md).
 Python apps that put user input into `st.markdown` render it as Markdown, and so would a direct
 port. Where people see each other's text, wrap it in `escapeMarkdown`
 ([User text in Markdown](concepts.md#user-text-in-markdown)). For exports opened in Excel, use
-`toCsv(',', true)`. [Example apps](examples.md#pitfalls) lists more of what a shared app must
-check.
+`toCsv(',', true)` (the tables' "⬇ CSV" button does this by itself). `[server] externalImages =
+false` blocks images from other sites as a safety net. [Example apps](examples.md#pitfalls) lists
+more of what a shared app must check.
+
+### Dialogs from session state
+
+The Python pattern `if st.session_state.editing: edit_dialog()` reopens the dialog after × in
+streamlitd too. Pass the key instead: `st.dialog(..., openKey: "editing")` shows the dialog while
+the key is set, × and Esc remove it, and `d.closeDialog()` closes it after Save
+([Dialogs](layout-and-navigation.md#dialogs)).
 
 ### What streamlitd adds for business apps
 

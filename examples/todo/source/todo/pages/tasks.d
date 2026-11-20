@@ -173,23 +173,19 @@ private void bulkActions(St st, St f, Store s, string user, Task[] list, TaskLis
 	}
 	if (c[4].button("Delete…", disabled: none))
 		st.session["confirm-delete"] = true;
-	if (!none && st.session.get!bool("confirm-delete", false))
+	if (!none)
 		st.dialog("Delete " ~ ids.length.to!string ~ (ids.length == 1 ? " task?" : " tasks?"), (St d) {
 			d.write("This can't be undone.");
 			auto b = d.columns(2);
 			if (b[0].button("Delete", type: "primary", key: "bulk-delete-yes"))
 			{
 				s.removeTasks(user, ids);
-				st.session["confirm-delete"] = false;
 				st.resetWidgets("bulk-table");
-				st.rerun();
+				d.closeDialog();
 			}
 			if (b[1].button("Cancel", key: "bulk-delete-no"))
-			{
-				st.session["confirm-delete"] = false;
-				st.rerun();
-			}
-		}, key: "bulk-delete", onDismiss: { st.session["confirm-delete"] = false; });
+				d.closeDialog();
+		}, key: "bulk-delete", openKey: "confirm-delete");
 	f.caption(ids.length ? ids.length.to!string ~ " selected" : "Select tasks with the checkboxes; Shift-click selects a range.");
 }
 

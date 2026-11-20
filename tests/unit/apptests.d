@@ -1138,8 +1138,12 @@ unittest
 	assert(e[0]["groupBy"][0].get!string == "mgr" && e[0]["selectionMode"].get!string == "single-row" && e[0]["id"].get!string == "k:one");
 	assert(e[3]["id"].type == Json.Type.undefined);
 	// a row by index: the key comes along; single-row keeps one
+	assert(!sel.changed);
 	at.selectRows("one", 2, 0).run();
 	assert(sel.rows == [2] && sel.keys == [Json("i3")], sel.rows.to!string);
+	assert(sel.changed && !multiSel.changed); // only in the run of the change
+	at.run();
+	assert(sel.rows == [2] && !sel.changed);
 	// with rowKey, keys win over indices (stable when the frame is filtered or reordered)
 	at.setValueById("k:one", parseJsonString(`{"rows": [0], "keys": ["i2"]}`)).run();
 	assert(sel.rows == [1]);
@@ -1370,6 +1374,54 @@ unittest
 	assert(at.paths("dialog").length == 1); // stays closed on later runs
 	at.run();
 	assert(at.paths("dialog").length == 1 && dismissed == 1);
+}
+
+unittest
+{
+	// openKey: the dialog shows while the session key is set; ×/Esc and closeDialog() remove it
+	int saved, dismissed, innerRuns;
+	auto at = new AppTest((St st) {
+		if (st.button("Edit"))
+			st.session["editing"] = 0; // an id, 0 included, opens it
+		st.dialog("Edit item", (St d) {
+			d.text("editing " ~ d.session.get!int("editing").to!string);
+			if (d.button("Details"))
+				d.session["details"] = true;
+			d.dialog("Details", (St n) {
+				innerRuns++;
+				if (n.button("Done"))
+					n.closeDialog();
+			}, openKey: "details");
+			if (d.button("Save"))
+			{
+				saved++;
+				d.closeDialog();
+			}
+		}, openKey: "editing", onDismiss: { dismissed++; });
+	}).run();
+	assert(at.paths("dialog").length == 0);
+	at.click("Edit").run();
+	assert(at.paths("dialog").length == 1);
+	at.dismissDialog("Edit item").run();
+	assert(!at.session.has("editing") && dismissed == 1 && at.paths("dialog").length == 0);
+	at.run();
+	assert(at.paths("dialog").length == 0);
+	// nested: closing the inner one keeps the outer one
+	at.click("Edit").run();
+	at.click("Details").run();
+	assert(at.paths("dialog").length == 2);
+	at.click("Done").run();
+	assert(at.paths("dialog").length == 1 && !at.session.has("details") && at.session.has("editing"));
+	// Save closes it from the body
+	at.click("Save").run();
+	assert(saved == 1 && !at.session.has("editing") && at.paths("dialog").length == 0);
+	// false counts as closed
+	at.session["editing"] = false;
+	at.run();
+	assert(at.paths("dialog").length == 0);
+	// outside a dialog it is an error
+	auto bad = new AppTest((St st) { st.closeDialog(); }).run();
+	assert(bad.exceptions.length == 1);
 }
 
 unittest

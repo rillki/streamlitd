@@ -57,7 +57,7 @@ fragments and dialogs behave as in the browser.
 | `.messages(type)` | other messages of the last run (`toast`, `navigation`, `set_theme`, …) |
 | `.trigger(key, value)` | send a click event to a keyed widget, e.g. `st.calendarGrid` |
 | `.paths(block)` | paths of the containers of one kind (`"dialog"`, `"card"`, ...), e.g. to check nesting |
-| `.dismissDialog(title)` | close a dialog like the user does with × or Esc (it needs `onDismiss`) |
+| `.dismissDialog(title)` | close a dialog like the user does with × or Esc (it needs `onDismiss` or `openKey`) |
 | `.setContext(RequestContext(...))` | set `st.context` (headers, cookies, address, language, time zone) |
 | `.selectRows(key, rows...)`, `.selectGroup(key, path...)` | select rows or a tree group of an `st.dataframe(..., onSelect: "rerun", key: key)` |
 | `.loginAs(username, roles)`, `.logout()` | act as a logged-in user (`st.user`, roles); with `useAccounts`, a user from that store |

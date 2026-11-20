@@ -129,31 +129,28 @@ void plan(St st)
 		LegendItem("Late", "error", "square"), LegendItem("Payment window", "info", "line")]);
 	if (ev.kind == "item")
 		st.session["open"] = ev.item;
+	// openKey: the dialog shows while the session key is set; ×, Esc and closeDialog() remove it
 	auto open = st.session.get!string("open", null);
-	if (open.length)
-		st.dialog("Delivery " ~ open, (St d) {
-			d.details([["Item", open], ["Status", "planned"]]);
-			if (d.button("Change date"))
-				st.session["editing"] = true;
-			// a dialog opened from a dialog opens on top of it
-			if (st.session.get!bool("editing", false))
-				st.dialog("Change date of " ~ open, (St e) {
-					auto when = e.dateInput("New date", Date(2026, 11, 26), key: "new-date");
-					if (e.button("Save", type: "primary"))
-					{
-						st.session["editing"] = false;
-						st.session["open"] = "";
-						st.toast("Moved " ~ open ~ " to " ~ when.toISOExtString);
-						st.rerun();
-					}
-				}, onDismiss: { st.session["editing"] = false; });
-			if (d.button("Close"))
+	st.dialog("Delivery " ~ open, (St d) {
+		d.details([["Item", open], ["Status", "planned"]]);
+		if (d.button("Change date"))
+			st.session["editing"] = true;
+		// a dialog opened from a dialog opens on top of it
+		d.dialog("Change date of " ~ open, (St e) {
+			auto when = e.dateInput("New date", Date(2026, 11, 26), key: "new-date");
+			if (e.button("Save", type: "primary"))
 			{
-				st.session["open"] = "";
-				st.session["editing"] = false;
-				st.rerun();
+				st.session.remove("open"); // close the one below too
+				st.toast("Moved " ~ open ~ " to " ~ when.toISOExtString);
+				e.closeDialog();
 			}
-		}, width: "large", onDismiss: { st.session["open"] = ""; st.session["editing"] = false; }); // × and Esc close it for good
+		}, openKey: "editing");
+		if (d.button("Close"))
+		{
+			st.session.remove("editing");
+			d.closeDialog();
+		}
+	}, width: "large", openKey: "open", onDismiss: { st.session.remove("editing"); });
 	if (ev.kind == "row")
 		st.toast("Row " ~ ev.row);
 	if (ev.kind == "cell")

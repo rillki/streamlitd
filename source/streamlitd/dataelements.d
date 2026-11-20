@@ -143,6 +143,9 @@ struct TableSelection
 	Json[] keys;        /// the `rowKey` values of the selected rows
 	TableCell[] cells;  /// the selected cell (`selectionMode: "single-cell"`)
 	string[] group;     /// a selected group row of a tree table (`groupBy`): its path, e.g. ["Ann", "ACME"]
+	/// Did the user change the selection for this run? True only in that one run, so
+	/// `if (sel.changed && !sel.empty) open the editor` doesn't reopen it on later reruns.
+	bool changed;
 
 	/// Nothing selected?
 	bool empty() const { return rows.length == 0 && cells.length == 0 && group.length == 0; }
@@ -380,8 +383,10 @@ mixin template DataElements()
 		auto id = widgetId("dataframe", key, (cast(string[]) d.columns.dup).join("\x01"), selectionMode,
 			rowKey.length ? rowKey : d.length.to!string, groupBy.join("\x01"));
 		immutable n = rowKey.length ? size_t.max : d.length;
-		return widget!TableSelection("dataframe", id, key, TableSelection.init, (TableSelection s) => selectionJson(s, n, rowKey.length > 0),
+		auto sel = widget!TableSelection("dataframe", id, key, TableSelection.init, (TableSelection s) => selectionJson(s, n, rowKey.length > 0),
 			(Json v) => decodeSelection(v, d, selectionMode, rowKey, groupBy), onChange, j);
+		sel.changed = (id in sess.changedIds) !is null;
+		return sel;
 	}
 
 	/// `st.dataframe` for JSON records.

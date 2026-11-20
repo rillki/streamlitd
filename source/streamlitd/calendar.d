@@ -3,6 +3,8 @@
 module streamlitd.calendar;
 
 import std.datetime : Date;
+import std.array : join;
+import std.conv : to;
 import std.math : isNaN;
 import vibe.data.json;
 
@@ -43,6 +45,29 @@ struct GridEvent
 	bool opCast(T : bool)() const { return kind.length > 0; }
 }
 
+/// The longest range `st.calendarGrid` draws, in days (about ten years).
+enum maxGridDays = 3700;
+
+/// Write a warning to stderr, once per message in the process.
+package void logOnce(string msg) nothrow
+{
+	static __gshared bool[string] seen;
+	try
+	{
+		synchronized
+		{
+			if (msg in seen)
+				return;
+			if (seen.length > 1000)
+				seen = null;
+			seen[msg] = true;
+		}
+		import std.stdio : stderr;
+		stderr.writeln("streamlitd: ", msg);
+	}
+	catch (Exception) {}
+}
+
 package Json calendarJson(GridRow[] rows, GridItem[] items, Date start, Date end, string unit, Date today)
 {
 	import streamlitd.errors : StreamlitAPIException;
@@ -51,8 +76,26 @@ package Json calendarJson(GridRow[] rows, GridItem[] items, Date start, Date end
 		throw new StreamlitAPIException("calendarGrid(): end is before start");
 	if (unit != "day" && unit != "week")
 		throw new StreamlitAPIException(`calendarGrid(): unit must be "day" or "week"`);
-	if ((end - start).total!"days" > 3700)
-		throw new StreamlitAPIException("calendarGrid(): at most about ten years");
+	// bad data must not break a shared page: a range over ten years (e.g. from a mistyped date in
+	// the data) shows the ten years around today, and items that can't be drawn are skipped
+	string[] notes;
+	if ((end - start).total!"days" > maxGridDays)
+	{
+		import core.time : days;
+		auto c = today < start ? start : today > end ? end : today;
+		auto s0 = c - days(maxGridDays / 2);
+		auto from = s0 < start ? start : s0;
+		auto to = from + days(maxGridDays);
+		if (to > end)
+		{
+			to = end;
+			from = end - days(maxGridDays);
+		}
+		notes ~= "Range shortened to ten years: " ~ from.toISOExtString ~ " – " ~ to.toISOExtString ~ ".";
+		start = from;
+		end = to;
+	}
+	size_t skipped;
 	bool[string] ids;
 	foreach (r; rows)
 	{
@@ -82,14 +125,25 @@ package Json calendarJson(GridRow[] rows, GridItem[] items, Date start, Date end
 		if (it.end != Date.init)
 		{
 			if (it.end < it.start)
-				throw new StreamlitAPIException(`calendarGrid(): item "` ~ it.id ~ `" ends before it starts`);
+			{
+				skipped++;
+				continue;
+			}
 			o["end"] = it.end.toISOExtString;
 		}
 		if (!isNaN(it.value)) o["value"] = it.value;
 		ji.appendArrayElement(o);
 	}
-	return jo("rows", jr, "items", ji, "start", start.toISOExtString, "end", end.toISOExtString, "unit", unit,
+	if (skipped)
+		notes ~= (skipped == 1 ? "1 item is" : skipped.to!string ~ " items are") ~ " not shown: they end before they start.";
+	auto r = jo("rows", jr, "items", ji, "start", start.toISOExtString, "end", end.toISOExtString, "unit", unit,
 		"today", today.toISOExtString);
+	if (notes.length)
+	{
+		r["note"] = notes.join(" ");
+		logOnce("calendarGrid(): " ~ r["note"].get!string);
+	}
+	return r;
 }
 
 /// Decode a click event from the browser; unknown items, rows or dates make it empty.
@@ -155,6 +209,8 @@ mixin template CalendarElements()
 		if (today == Date.init)
 			today = cast(Date) Clock.currTime();
 		auto p = calendarJson(rows, items, start, end, unit, today);
+		end = Date.fromISOExtString(p["end"].get!string); // shortened when over ten years
+		start = Date.fromISOExtString(p["start"].get!string);
 		p["focus"] = focus;
 		p["height"] = height;
 		p["summaryLabel"] = summaryLabel;
@@ -176,6 +232,15 @@ unittest
 	assertThrown(calendarJson([GridRow("a", "A", "nope")], null, Date(2026, 1, 1), Date(2026, 1, 2), "day", Date.init));
 	assertThrown(calendarJson(rows, [GridItem("x", "zz", Date(2026, 1, 1))], Date(2026, 1, 1), Date(2026, 1, 2), "day", Date.init));
 	assertThrown(calendarJson(rows, null, Date(2026, 1, 2), Date(2026, 1, 1), "day", Date.init));
+	// bad data: a range over ten years shows the years around today; items ending before they start are skipped
+	auto bad = items ~ GridItem("i2", "rocket", Date(2026, 1, 9), Date(2026, 1, 3));
+	auto k = calendarJson(rows, bad, Date(2020, 1, 1), Date(9999, 12, 31), "day", Date(2026, 1, 10));
+	assert(k["start"].get!string == "2020-12-17" && k["end"].get!string == "2031-02-03", k.toString);
+	import std.algorithm : canFind;
+	assert(k["items"].length == 1 && k["note"].get!string.canFind("1 item is not shown"), k["note"].toString);
+	auto early = calendarJson(rows, null, Date(1, 1, 1), Date(2026, 3, 1), "day", Date(2026, 1, 10));
+	assert(early["end"].get!string == "2026-03-01" && early["note"].type == Json.Type.string);
+	assert(j["note"].type == Json.Type.undefined);
 	auto ev = decodeGridEvent(parseJsonString(`{"kind": "item", "item": "i1", "row": "rocket"}`), rows, items,
 		Date(2026, 1, 1), Date(2026, 1, 31));
 	assert(ev.kind == "item" && ev.date == Date(2026, 1, 5) && cast(bool) ev);

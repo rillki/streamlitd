@@ -734,6 +734,7 @@ button.nav-fold[aria-expanded="true"] .nav-fold-caret { transform: rotate(90deg)
 .nav-sub a { padding-left: 1.25rem !important; }
 
 /* ---------- calendar grid (st.calendarGrid) ---------- */
+.cal-note { color: var(--text-muted); font-size: .8rem; margin-top: .3rem; }
 .cal-wrap { --cal-success: var(--ink-success); --cal-warning: var(--ink-warning); --cal-error: var(--ink-error); --cal-info: var(--ink-info);
   --cal-muted: var(--text-muted); --cal-primary: var(--primary);
   overflow: auto; max-height: 520px; border: 1px solid var(--border-light); border-radius: var(--radius); position: relative; }

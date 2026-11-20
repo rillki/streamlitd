@@ -41,3 +41,23 @@ test("foreign Origin is rejected for WebSocket and uploads", async ({ request })
   const ok = await request.get(url("prod", "/_stcore/health"));
   expect(await ok.text()).toBe("ok");
 });
+
+test("the server root redirects to the base path", async ({ page }) => {
+  await page.goto(url("prod", "/").replace("/app/", "/"));
+  expect(new URL(page.url()).pathname).toBe("/app/");
+});
+
+test("externalImages = false: images from other sites don't load", async ({ page }) => {
+  const res = await page.goto(url("prod"));
+  expect(res.headers()["content-security-policy"]).toContain("img-src 'self'");
+  await page.waitForFunction(() => document.body.dataset.running === "0");
+  // an image from another origin (here the hello example's server) is blocked; the app's own loads
+  const loaded = (src) => page.evaluate((s) => new Promise((done) => {
+    const i = new Image();
+    i.onload = () => done(true);
+    i.onerror = () => done(false);
+    i.src = s;
+  }), src);
+  expect(await loaded("http://127.0.0.1:8701/favicon.ico")).toBe(false);
+  expect(await loaded("_stcore/favicon")).toBe(true);
+});

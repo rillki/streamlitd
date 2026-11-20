@@ -243,7 +243,8 @@ malicious user would:
 
 - **User text rendered as Markdown.** A title like `![x](http://evil/p.png)` became an image that
   every other agent's browser fetched. Wrap what people typed in `escapeMarkdown` wherever it goes
-  into Markdown ([User text in Markdown](concepts.md#user-text-in-markdown)).
+  into Markdown ([User text in Markdown](concepts.md#user-text-in-markdown)). As a safety net,
+  `[server] externalImages = false` blocks images from other sites altogether.
 - **The browser's limits aren't limits.** A client can send any widget value, any number of
   editor rows and any JSON to an API. So the stores check everything again:
   - priorities and customers in the helpdesk API;
@@ -252,10 +253,12 @@ malicious user would:
   - at most 2,000 tasks and 50 lists per person;
   - `dataEditor(maxRows:)`.
 - **One bad record broke a shared page.** A task dated 9999-12-31 made the Gantt chart fail for
-  everyone. Validate before saving, and draw defensively (the chart clamps its range).
+  everyone. Validate before saving. `st.calendarGrid` now cuts such a range to ten years and skips
+  items it can't draw, with a note, instead of failing.
 - **Lists that only grow.** Alerts from a flapping rule piled up without end, so they are capped now
   (old acknowledged ones go first).
-- **Exports opened in Excel** run `=...` cells as formulas: `toCsv(',', true)`.
+- **Exports opened in Excel** run `=...` cells as formulas: `toCsv(',', true)`. The tables' own
+  "⬇ CSV" button does this by itself.
 - **Matching by name.** Renaming a brand in the plan made it "removed + added" and dropped its
   history. Carry ids through the editor (a hidden `id` column) and match by id.
 - **Open sign-up.** It invites scripts: `[auth] signups_per_hour` (default 10 per address) limits
@@ -270,14 +273,18 @@ And from building them:
   todo app once deleted the wrong list this way. Create such closures in a function that takes the
   item as a parameter (`confirmDelete(st, list)`, `listPage(list)`, `toggler(task)`).
 - **A dialog opened from session state comes back.** × and Esc close it in the browser, but the
-  session value stays, so the next full rerun opens it again. Pass `onDismiss` to clear the value
+  session value stays, so the next full rerun opens it again. Pass the key as `openKey:`: × and Esc
+  remove it, and `d.closeDialog()` closes the dialog after Save
   ([Dialogs](layout-and-navigation.md#dialogs)).
 - **A dialog opened from a selection.** "If a row is selected, open the editor" opens it in every run
-  while the row stays selected. Open it in the table's `onChange` instead.
+  while the row stays selected. Check `sel.changed` (true only in the run of the change) or use
+  the table's `onChange`.
 - **Reading after writing in the same run.** A fragment that reads data, then changes it on a
   click, draws what it read before. Call `st.rerun("fragment")` after the change.
 - **`new double[n]` holds NaN**, not zeros, in D. Write `a[] = 0` before counting into it.
 - **Live chart times.** Give the chart timestamps (`SysTime`), not formatted strings. Samples within
-  one second would otherwise share a label and stack.
+  one second would otherwise share a label and stack. The log warns about x values that look like
+  times but are text.
 - **Slow calls.** A call that blocks the thread (a driver without vibe.d support, `Thread.sleep`, a
-  long loop) also stalls the other sessions on that worker thread. Wrap it in `blocking(...)`.
+  long loop) also stalls the other sessions on that worker thread. Wrap it in `blocking(...)`. The
+  log names the page when a run holds a thread for a second or more (`[server] slowRunWarningMs`).

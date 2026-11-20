@@ -125,3 +125,19 @@ test("a title made of Markdown is shown as typed", async ({ page }) => {
   await expect(page.locator("img[src*='127.0.0.1:9']")).toHaveCount(0);
   await expect(page.locator(".badge", { hasText: "#ab" })).toBeVisible(); // the tag keeps safe characters only
 });
+
+test("the table's built-in CSV button neutralises formulas", async ({ page }) => {
+  await signUp(page, "/list-work");
+  const input = page.getByRole("textbox", { name: "New task" });
+  for (const t of ["=1+1", "-3"]) {
+    await input.fill(t);
+    await rerun(page, () => input.press("Enter"));
+  }
+  await rerun(page, () => page.getByText("Select several").click());
+  const dl = page.waitForEvent("download");
+  await page.getByTestId("st-dataframe").getByRole("button", { name: "⬇ CSV" }).click();
+  const text = require("fs").readFileSync(await (await dl).path(), "utf8");
+  expect(text).toContain("'=1+1");
+  expect(text).toMatch(/(^|,)-3(,|$)/m);
+  expect(text).not.toContain("'-3");
+});

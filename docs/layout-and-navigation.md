@@ -112,25 +112,29 @@ if (st.button("Edit profile"))
   it isn't opened again.
 
 **Dialogs opened from session state.** A dialog that should stay open across full reruns (an
-editor opened by a click in a table, say) is drawn while a session value is set. Closing it with ×
-or Esc happens in the browser only, so pass `onDismiss`: closing it then reruns the app and calls
-the callback first, which clears the value. Without it, the next full rerun would open the dialog
-again:
+editor opened by a click in a table, say) is drawn while a session value is set. Pass that key as
+`openKey:`. The dialog shows while `st.session[openKey]` is set (to anything but `false` or null,
+e.g. the id of the record being edited). × and Esc remove the key, and `d.closeDialog()` closes the
+dialog from its body (it removes the key and reruns the app):
 
 <!-- wrap -->
 ```d
 if (st.button("Edit"))
-    st.session["editing"] = true;
-if (st.session.get!bool("editing", false))
-    st.dialog("Edit task", (St d) {
-        auto title = d.textInput("Title");
-        if (d.button("Save", type: "primary"))
-        {
-            st.session["editing"] = false;
-            st.rerun();
-        }
-    }, onDismiss: { st.session["editing"] = false; });
+    st.session["editing"] = 42;   // the task being edited
+st.dialog("Edit task", (St d) {
+    auto title = d.textInput("Title");
+    if (d.button("Save", type: "primary"))
+    {
+        // save task st.session.get!int("editing") ...
+        d.closeDialog();
+    }
+}, openKey: "editing");
 ```
+
+`onDismiss:` runs a callback when the user closes the dialog with ×, Esc or a click outside, for
+other cleanup. Without `openKey`, a dialog opened by
+`if (st.session.get!bool("editing")) st.dialog(...)` needs it to clear the value, or the next full
+rerun opens the dialog again: `onDismiss: { st.session.remove("editing"); }`.
 
 **A dialog from a dialog (streamlitd only).** `st.dialog` called while a dialog's body runs opens
 a second dialog on top of it:
@@ -139,20 +143,15 @@ a second dialog on top of it:
 ```d
 if (st.button("Delivery"))
     st.session["open"] = true;
-if (st.session.get!bool("open", false))
-    st.dialog("Delivery", (St d) {
-        if (d.button("Change date"))
-            st.session["editing"] = true;
-        if (st.session.get!bool("editing", false))
-            st.dialog("Change date", (St e) {
-                auto when = e.dateInput("New date");
-                if (e.button("Save"))
-                {
-                    st.session["editing"] = false;
-                    st.rerun();
-                }
-            }, onDismiss: { st.session["editing"] = false; });
-    }, onDismiss: { st.session["open"] = false; st.session["editing"] = false; });
+st.dialog("Delivery", (St d) {
+    if (d.button("Change date"))
+        st.session["editing"] = true;
+    d.dialog("Change date", (St e) {
+        auto when = e.dateInput("New date");
+        if (e.button("Save"))
+            e.closeDialog();   // closes this one; "Delivery" stays open
+    }, openKey: "editing");
+}, openKey: "open", onDismiss: { st.session.remove("editing"); });
 ```
 
 - Esc, × and a click outside close only the dialog on top; the one below keeps its state.

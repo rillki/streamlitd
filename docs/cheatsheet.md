@@ -14,6 +14,7 @@ Python keyword arguments: `st.slider("x", 0, 10, 5, step: 2, key: "s")`. Python'
 | `streamlit run app.py --server.port 8080` | `./app --port 8080` |
 | `st.set_page_config(page_title=, page_icon=, layout="wide", initial_sidebar_state=)` | `st.setPageConfig(title:, icon:, layout: Layout.wide, initialSidebarState:, design:, colorScheme:, rerunButton:, settingsButton:)` (`icon`: emoji, URL or local image file) |
 | `[client] toolbarMode`, `[ui] hideTopBar` (closest match) | `[ui] rerunButton` / `settingsButton` = `header`, `menu`, `hidden`; `st.rerunButton()`, `st.settingsButton()` to place them anywhere ([Header controls](layout-and-navigation.md#header-controls-rerun-and-appearance)) |
+| (no equivalent) | `[server] externalImages = false`: the page loads images only from the app (no tracking pixels in user text) |
 | `page_icon` from bytes / app-wide favicon | `st.setFavicon(bytes, "image/png")`; `[server] favicon = "logo.svg"` or `--favicon logo.svg` |
 
 ## Text
@@ -101,6 +102,7 @@ and `labelVisibility: "visible" | "hidden" | "collapsed"`.
 | `with st.chat_message("user"):` | `with (st.chatMessage("user")) { ... }` |
 | `@st.dialog("Title")` + call | `st.dialog("Title", (St d) { ... }, width: "large")` |
 | `@st.dialog("Title", on_dismiss=fn)` | `st.dialog("Title", (St d) { ... }, onDismiss: { ... })` |
+| `if st.session_state.editing: show_dialog()` | `st.dialog("Title", (St d) { ... d.closeDialog(); }, openKey: "editing")`: shows while the key is set, × and `closeDialog()` remove it |
 | `@st.fragment(run_every=5)` + call | `st.fragment((St f) { ... }, runEvery: 5)` |
 | (no equivalent) | `st.fragment(..., runEvery: 10, refreshWhen: () => changed)`, `st.fragment(..., refreshOn: "orders")` + `refreshFragments("orders")` from any thread, `st.fragment(...).refresh()` ([events](concepts.md#updates-driven-by-events)) |
 | `st.date_input("Period", (start, end))` | `DateRange r = st.dateRangeInput("Period", DateRange(start, end));` |
@@ -125,7 +127,7 @@ and `labelVisibility: "visible" | "hidden" | "collapsed"`.
 | `TextColumn`, `NumberColumn`, `DateColumn`, `DatetimeColumn`, `CheckboxColumn`, `SelectboxColumn`, `ProgressColumn`, `LinkColumn`, `Column` | `ColumnConfig.text`, `.number`, `.date`, `.datetime`, `.checkbox`, `.select`, `.progress`, `.link`, `.column`; `.hide()` / `hidden: true` |
 | `df.style.background_gradient()`, `.map(color_fn)` (pandas Styler) | `columnConfig: [..: ColumnConfig.number(background: "heat", color: "sign")]`, `cellStyle: (row, col, v) => "bg:success"` |
 | (no equivalent) | `totals: ["name": "Total", "amount": "sum"]`, `group:` (grouped headers), `detailColumn:` (a second line) |
-| `event = st.dataframe(df, on_select="rerun", selection_mode="multi-row")`; `event.selection.rows` | `auto sel = st.dataframe(df, onSelect: "rerun", selectionMode: "multi-row", key: "t")`; `sel.rows`, `sel.keys` (with `rowKey:`), `sel.cells` |
+| `event = st.dataframe(df, on_select="rerun", selection_mode="multi-row")`; `event.selection.rows` | `auto sel = st.dataframe(df, onSelect: "rerun", selectionMode: "multi-row", key: "t")`; `sel.rows`, `sel.keys` (with `rowKey:`), `sel.cells`; `sel.changed` in the run of a change |
 | (no equivalent) | `st.dataframe(df, groupBy: ["manager", "supplier"], totals: [...], expanded: 1)`: tree rows; `sel.group` |
 | `st.line_chart(df, x="d", y=["a","b"], color=)` | `st.lineChart(df, x: "d", y: ["a", "b"], color:)` |
 | `st.bar_chart(..., horizontal=True, stack=False)` | `st.barChart(..., horizontal: true, stack: false)` |

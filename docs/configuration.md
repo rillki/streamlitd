@@ -19,7 +19,7 @@ Paths are relative to the **working directory** the app is started from. Use
 [server]
 port = 8501                  # --port
 address = "0.0.0.0"          # --host (bind address)
-baseUrlPath = ""             # --base-url-path, e.g. "/reports" behind a reverse proxy
+baseUrlPath = ""             # --base-url-path, e.g. "/reports" behind a reverse proxy (the server root / redirects there)
 maxUploadSize = 200          # --max-upload-mb (MB)
 scriptThreads = -1           # --script-threads: -1 = one per CPU core, 0 = single-threaded fibers
 maxSessions = 0              # --max-sessions (0 = unlimited); extra connections get HTTP 503
@@ -28,6 +28,9 @@ headless = false             # true = no startup banner (--quiet)
 favicon = ""                 # --favicon: app-wide favicon image (svg, png, ico, jpg, gif, webp); default: the streamlitd icon
 allowedOrigins = []          # --allowed-origin: extra Origins allowed to open the WebSocket / upload ("*" = any)
 trustProxy = false           # behind a reverse proxy: client address = the last X-Forwarded-For entry (login limits, logs)
+externalImages = true        # false (--no-external-images): images only from the app, the map tiles and imageSources
+imageSources = []            # with externalImages = false: extra image origins, e.g. ["https://cdn.example.com"]
+slowRunWarningMs = 1000      # --slow-run-warning-ms: log runs that hold a thread this long (0 = off)
 
 [theme]
 design = "streamlit"         # --design: streamlit, terminal, retro, win95, xp, brutalist, material, glass
@@ -98,12 +101,27 @@ warning at startup. An existing `.streamlit/config.toml` can stay as it is.
 | `STREAMLITD_SERVER_HEADLESS` | `[server] headless` |
 | `STREAMLITD_SERVER_FAVICON` | `[server] favicon` |
 | `STREAMLITD_SERVER_TRUSTPROXY` | `[server] trustProxy` |
+| `STREAMLITD_SERVER_EXTERNALIMAGES`, `STREAMLITD_SERVER_SLOWRUNWARNINGMS` | `[server] externalImages`, `slowRunWarningMs` |
 | `STREAMLITD_UI_RERUNBUTTON`, `_SETTINGSBUTTON`, `_RERUNSHORTCUT` | `[ui] rerunButton`, `settingsButton`, `rerunShortcut` |
 | `STREAMLITD_AUTH_REQUIRED`, `_REGISTRATION`, `_USERS_FILE`, `_COOKIE_SECRET`, `_PASSWORD_MIN_LENGTH`, `_REQUIRE_EMAIL`, `_SIGNUPS_PER_HOUR` | the `[auth]` keys; they win over `config.toml` and `secrets.toml` |
 | `STREAMLITD_API_DOCS` (`true`/`false`, `1`/`0`, `yes`/`no`, `on`/`off`) | `[api] docs` |
 | `STREAMLITD_API_DOCSPATH`, `_SPECPATH`, `_TITLE`, `_VERSION` | `[api] docsPath`, `specPath`, `title`, `version` |
 | `STREAMLITD_THEME_DESIGN`, `_SCHEME` (or `_PRESET`), `_MODE`, `_BASE` | `[theme] design`, `scheme`, `mode`, `base` |
 | `STREAMLITD_THEME_PRIMARYCOLOR`, `_BACKGROUNDCOLOR`, `_SECONDARYBACKGROUNDCOLOR`, `_TEXTCOLOR`, `_FONT`, `_HEADINGFONT`, `_CODEFONT`, `_BASERADIUS` | the theme tokens |
+
+## Blocking images from other sites
+
+`externalImages = false` sends a Content-Security-Policy with the page that lets it load images
+only from the app itself, from `data:`/`blob:` URLs, from the map tile server (`[map] tileUrl`) and
+from the origins in `imageSources`. A Markdown image in text someone typed
+(`![x](https://tracker.example/p.png)`) then never loads, even where an app forgot
+`escapeMarkdown` ([User text in Markdown](concepts.md#user-text-in-markdown)). Only images are
+restricted: scripts and styles are not. HTML components (`st.html`-style `components.html`) run
+inside the page's policy, so their images follow the same rule; `st.iframe` pages from other sites
+have their own.
+
+Images your app shows by URL from another site (`st.image("https://cdn.example.com/a.png")`,
+profile pictures from a single sign-on provider) need their origin in `imageSources`.
 
 ## Command-line flags
 
@@ -122,6 +140,8 @@ warning at startup. An existing `.streamlit/config.toml` can stay as it is.
 | `--idle-timeout` | 0 | close idle sessions after N seconds |
 | `--max-upload-mb` | 200 | upload size limit |
 | `--script-threads` | -1 | worker threads for app scripts |
+| `--no-external-images` | | images only from the app, the map tiles and `[server] imageSources` |
+| `--slow-run-warning-ms` | 1000 | log runs that hold a thread this long (0 = off) |
 | `--design` | `streamlit` | design style |
 | `--color-scheme` (alias `--theme`), `--theme-mode` | `streamlit`, `auto` | color scheme and mode |
 | `--theme.<key>=<value>` | | any theme token, e.g. `--theme.primaryColor=#123456` |

@@ -120,6 +120,16 @@ struct ServerOptions
 	/// and logs), using the last entry, which the proxy appends. Only enable it when a proxy is
 	/// always in front of the app (`[server] trustProxy`).
 	bool trustProxy;
+	/// Let pages load images from other sites (`[server] externalImages`). `false` sends a
+	/// Content-Security-Policy that allows images only from the app itself, the map tiles and
+	/// `imageSources`, so a Markdown image in text someone typed can't track viewers.
+	bool externalImages = true;
+	/// Extra image origins allowed with `externalImages = false`, e.g. "https://cdn.example.com"
+	/// (`[server] imageSources`).
+	string[] imageSources;
+	/// Log a warning when an app run holds a thread this long, in milliseconds, so slow calls that
+	/// should go through `blocking(...)` show up (`[server] slowRunWarningMs`; 0 = off).
+	uint slowRunWarningMs = 1000;
 	/// Header controls (`[ui]`): where the rerun and appearance buttons go.
 	UiOptions ui;
 	/// OpenAPI / Swagger UI settings (`[api]`).
@@ -176,6 +186,13 @@ string[] applyConfig(ref ServerOptions o, Json cfg)
 				case "headless": o.quiet = v.get!bool; break;
 				case "favicon": o.favicon = v.get!string; break;
 				case "trustProxy": o.trustProxy = v.get!bool; break;
+				case "externalImages": o.externalImages = v.get!bool; break;
+				case "slowRunWarningMs": o.slowRunWarningMs = v.to!uint; break;
+				case "imageSources":
+					o.imageSources = null;
+					foreach (e; v)
+						o.imageSources ~= e.get!string;
+					break;
 				case "allowedOrigins":
 					o.allowedOrigins = null;
 					foreach (e; v)
@@ -431,7 +448,8 @@ void applyEnv(ref ServerOptions o, string[string] env)
 	cfg["server"] = Json.emptyObject;
 	cfg["theme"] = Json.emptyObject;
 	static immutable serverKeys = ["port", "address", "maxUploadSize", "scriptThreads", "baseUrlPath",
-		"maxSessions", "idleTimeout", "headless", "favicon", "trustProxy"];
+		"maxSessions", "idleTimeout", "headless", "favicon", "trustProxy",
+		"externalImages", "slowRunWarningMs"];
 	static immutable themeKeys = ["scheme", "preset", "design", "mode", "base", "primaryColor", "backgroundColor",
 		"secondaryBackgroundColor", "textColor", "font", "headingFont", "codeFont", "baseRadius"];
 	foreach (k; serverKeys)
@@ -509,6 +527,11 @@ primaryColor = "#123456"
 	assert(o.theme.scheme == "ocean" && o.theme.mode == "dark" && o.theme.overrides.primaryColor == "#123456");
 	applyEnv(o, ["STREAMLITD_SERVER_PORT": "9100", "STREAMLITD_THEME_PRESET": "paper"]);
 	assert(o.port == 9100 && o.theme.scheme == "paper");
+	assert(o.externalImages && o.slowRunWarningMs == 1000);
+	applyConfig(o, parseToml("[server]\nexternalImages = false\nimageSources = [\"https://cdn.example\"]\nslowRunWarningMs = 0\n"));
+	assert(!o.externalImages && o.imageSources == ["https://cdn.example"] && o.slowRunWarningMs == 0);
+	applyEnv(o, ["STREAMLITD_SERVER_EXTERNALIMAGES": "true", "STREAMLITD_SERVER_SLOWRUNWARNINGMS": "500"]);
+	assert(o.externalImages && o.slowRunWarningMs == 500);
 	applyConfig(o, parseToml("[theme]\nscheme = \"forest\"\ndesign = \"terminal\"\n"));
 	assert(o.theme.scheme == "forest" && o.theme.design == "terminal");
 	applyEnv(o, ["STREAMLITD_THEME_DESIGN": "xp", "STREAMLITD_THEME_SCHEME": "ocean"]);

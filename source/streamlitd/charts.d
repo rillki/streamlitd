@@ -34,6 +34,82 @@ private string vlType(ColumnType t, string mark)
 	}
 }
 
+/// Do the first few values of a column look like times or dates ("14:05", "14:05:30",
+/// "2026-11-20", "2026-11-20T14:05:30Z")?
+package bool timeLikeColumn(Json records, string field)
+{
+	size_t seen;
+	foreach (Json r; records)
+	{
+		auto v = r[field];
+		if (v.type != Json.Type.string)
+			continue;
+		if (!looksLikeTime(v.get!string))
+			return false;
+		if (++seen == 5)
+			break;
+	}
+	return seen > 0;
+}
+
+package bool looksLikeTime(string s) pure nothrow @safe
+{
+	import std.ascii : isDigit;
+	// does `s` at `i` match `pat`, where 9 = a digit and anything else = itself?
+	bool at(size_t i, string pat)
+	{
+		if (i + pat.length > s.length)
+			return false;
+		foreach (k, c; pat)
+			if (c == '9' ? !s[i + k].isDigit : s[i + k] != c)
+				return false;
+		return true;
+	}
+	bool clock(size_t i, out size_t end)
+	{
+		size_t h = at(i, "99:99") ? 2 : at(i, "9:99") ? 1 : 0;
+		if (!h)
+			return false;
+		end = i + h + 3;
+		if (at(end, ":99"))
+		{
+			end += 3;
+			if (end < s.length && s[end] == '.')
+				for (end++; end < s.length && s[end].isDigit; end++) {}
+		}
+		return true;
+	}
+	size_t e;
+	if (clock(0, e))
+		return e == s.length;
+	if (!at(0, "9999-99-99"))
+		return false;
+	if (s.length == 10)
+		return true;
+	if (s[10] != 'T' && s[10] != ' ')
+		return false;
+	if (!clock(11, e))
+		return false;
+	if (e == s.length)
+		return true;
+	if (s[e] == 'Z')
+		return e + 1 == s.length;
+	return (at(e, "+99:99") || at(e, "-99:99")) && e + 6 == s.length
+		|| (at(e, "+9999") || at(e, "-9999")) && e + 5 == s.length;
+}
+
+unittest
+{
+	foreach (t; ["14:05", "9:05", "14:05:30", "14:05:30.125", "2026-11-20", "2026-11-20T14:05:30Z",
+			"2026-11-20 14:05", "2026-11-20T14:05:30+05:00"])
+		assert(looksLikeTime(t), t);
+	foreach (t; ["", "Jan", "14", "1405", "14:5", "2026-11", "2026-11-20x", "ACME 14:05", "14:05pm"])
+		assert(!looksLikeTime(t), t);
+	assert(timeLikeColumn(parseJsonString(`[{"t": "14:05:30"}, {"t": null}, {"t": "14:05:31"}]`), "t"));
+	assert(!timeLikeColumn(parseJsonString(`[{"t": "14:05"}, {"t": "later"}]`), "t"));
+	assert(!timeLikeColumn(parseJsonString(`[{"t": null}]`), "t"));
+}
+
 /// Build a Vega-Lite spec for the simple chart elements.
 Json buildChartSpec(string mark, DataFrame df, string x, string[] y, string color, int height,
 	string xLabel, string yLabel, bool stack = true, bool horizontal = false, string size = null)
@@ -56,6 +132,13 @@ Json buildChartSpec(string mark, DataFrame df, string x, string[] y, string colo
 			(df.typeOf(c) == ColumnType.integer || df.typeOf(c) == ColumnType.number)).array.dup;
 
 	string xType = xf == indexField ? (mark == "bar" ? "ordinal" : "quantitative") : vlType(xt, mark);
+	// text like "14:05:30" on a line or area chart: each distinct string is a category, so
+	// samples with the same label stack; a time axis needs SysTime/Date values
+	if (xType == "nominal" && mark != "bar" && xt == ColumnType.text && timeLikeColumn(values, xf))
+	{
+		import streamlitd.calendar : logOnce;
+		logOnce(`chart x column "` ~ x ~ `" holds text that looks like times or dates; pass SysTime/Date values for a time axis`);
+	}
 
 	auto enc = Json.emptyObject;
 	auto xEnc = jo("field", vlField(xf), "type", xType, "title", xLabel.length ? xLabel : (xf == indexField ? null : xf));

@@ -60,14 +60,13 @@ void planPage(St st)
 	if (changes.length)
 		c[3].caption(changes.length.to!string ~ " unsaved change" ~ (changes.length == 1 ? "" : "s"));
 
-	if (st.session.get!bool("plan-review", false) && changes.length)
+	if (changes.length)
 		st.dialog("Save " ~ changes.length.to!string ~ (changes.length == 1 ? " change?" : " changes?"), (St d) {
 			auto df = changesFrame(changes);
 			d.dataframe(df, hideIndex: true, columnConfig: changeColumns(), cellStyle: changeStyleFor(df), maxHeight: 320);
 			auto b = d.columns(2);
 			if (b[0].button("Save", type: "primary", key: "review-save"))
 			{
-				st.session["plan-review"] = false;
 				if (s.savePlan(next, base))
 				{
 					st.resetWidgets("plan-editor");
@@ -76,14 +75,11 @@ void planPage(St st)
 				}
 				else
 					st.session["plan-conflict"] = true;
-				st.rerun();
+				d.closeDialog();
 			}
 			if (b[1].button("Back to editing", key: "review-back"))
-			{
-				st.session["plan-review"] = false;
-				st.rerun();
-			}
-		}, width: "large", key: "plan-review", onDismiss: { st.session["plan-review"] = false; });
+				d.closeDialog();
+		}, width: "large", key: "plan-review", openKey: "plan-review");
 	if (st.session.get!bool("plan-conflict", false))
 	{
 		st.session["plan-conflict"] = false;

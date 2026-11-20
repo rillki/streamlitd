@@ -337,6 +337,58 @@ private void serveAsset(HTTPServerRequest req, HTTPServerResponse res)
 }
 
 
+private __gshared string g_imageCsp; // set by serve() from [server] externalImages
+
+/// The Content-Security-Policy for `[server] externalImages = false`: images only from the app,
+/// data/blob URLs, the map tile server and `imageSources`. Empty when external images are allowed.
+package string imageCsp(const ref ServerOptions o)
+{
+	import std.algorithm : any, canFind, startsWith;
+	import std.string : indexOf;
+	if (o.externalImages)
+		return null;
+	string[] src = ["'self'", "data:", "blob:"];
+	// the tile server: its origin, with a {s}-style placeholder in the first label as a wildcard
+	auto t = o.mapTileUrl;
+	auto scheme = t.indexOf("://");
+	if (scheme > 0)
+	{
+		auto rest = t[scheme + 3 .. $];
+		auto slash = rest.indexOf('/');
+		auto host = slash >= 0 ? rest[0 .. slash] : rest;
+		auto dot = host.indexOf('.');
+		if (host.startsWith("{") && dot > 0 && !host[dot .. $].canFind('{'))
+			host = "*" ~ host[dot .. $];
+		if (host.length && !host.canFind('{'))
+			src ~= t[0 .. scheme + 3] ~ host;
+	}
+	foreach (e; o.imageSources)
+	{
+		// one CSP source each: no spaces, separators or line breaks that would change the policy
+		if (!e.length || e.any!(c => c == ' ' || c == ';' || c == ',' || c == '\'' || c < 0x20 || c == 0x7f))
+			throw new Exception("[server] imageSources: invalid source \"" ~ e ~ "\"");
+		src ~= e;
+	}
+	return "img-src " ~ src.join(" ");
+}
+
+unittest
+{
+	ServerOptions o;
+	assert(imageCsp(o) is null);
+	o.externalImages = false;
+	assert(imageCsp(o) == "img-src 'self' data: blob: https://tile.openstreetmap.org", imageCsp(o));
+	o.mapTileUrl = "https://{s}.tiles.example:8443/{z}/{x}/{y}.png";
+	o.imageSources = ["https://cdn.example"];
+	assert(imageCsp(o) == "img-src 'self' data: blob: https://*.tiles.example:8443 https://cdn.example", imageCsp(o));
+	o.mapTileUrl = "/tiles/{z}/{x}/{y}.png"; // the app's own: 'self' covers it
+	o.imageSources = null;
+	assert(imageCsp(o) == "img-src 'self' data: blob:");
+	import std.exception : assertThrown;
+	o.imageSources = ["https://a; script-src *"];
+	assertThrown(imageCsp(o));
+}
+
 private void serveIndex(HTTPServerRequest req, HTTPServerResponse res)
 {
 	import std.array : replace;
@@ -346,6 +398,8 @@ private void serveIndex(HTTPServerRequest req, HTTPServerResponse res)
 		return;
 	}
 	res.headers["Cache-Control"] = "no-cache";
+	if (g_imageCsp.length)
+		res.headers["Content-Security-Policy"] = g_imageCsp;
 	auto html = assetContent("index.html").replace("<head>", `<head>
 <base href="` ~ htmlEscapeAttr(g_opts.baseUrlPath) ~ `/">`);
 	if (g_favicon.length)
@@ -635,6 +689,13 @@ int serve(AppFn app, ServerOptions opts = ServerOptions.init, RoutesFn routes = 
 	opts.baseUrlPath = normalizeBasePath(opts.baseUrlPath);
 	g_opts = opts;
 	g_wsHandler = handleWebSockets(&handleWS);
+	try
+		g_imageCsp = imageCsp(opts);
+	catch (Exception e)
+	{
+		stderr.writeln("streamlitd: ", e.msg);
+		return 1;
+	}
 	if (opts.favicon.length)
 	{
 		try
@@ -679,6 +740,10 @@ int serve(AppFn app, ServerOptions opts = ServerOptions.init, RoutesFn routes = 
 	g_auth.pageColors = authPageColors(opts.theme);
 	if (opts.scriptThreads != 0)
 		startScriptWorkers(opts.scriptThreads < 0 ? 0 : cast(uint) opts.scriptThreads);
+	{
+		import streamlitd.watchdog : startWatchdogs;
+		startWatchdogs(opts.slowRunWarningMs, opts.scriptThreads != 0);
+	}
 
 	auto router = new URLRouter(opts.baseUrlPath);
 	router.get("/_stcore/health", (HTTPServerRequest req, HTTPServerResponse res) { res.writeBody("ok"); });
@@ -730,6 +795,9 @@ int serve(AppFn app, ServerOptions opts = ServerOptions.init, RoutesFn routes = 
 	{
 		auto outer = new URLRouter;
 		outer.get("/favicon.ico", &serveFavicon);
+		// the bare server root goes to the app instead of a 404
+		immutable home = opts.baseUrlPath ~ "/";
+		outer.get("/", (HTTPServerRequest req, HTTPServerResponse res) { res.redirect(home); });
 		outer.any("*", router);
 		handler = outer;
 	}
@@ -1061,7 +1129,7 @@ ServerOptions parseServerArgs(string[] args, string[string] env, out ArgsAction 
 	// schemes and designs from config files count too (they are registered when the server starts)
 	auto schemeNames = colorSchemeNames() ~ o.schemes.map!(c => c.name).array;
 	auto designNamesAll = designNames() ~ o.designs.map!(d => d.style.name).array;
-	bool noSwitch, hashPassword, listUsers, noRerunShortcut;
+	bool noSwitch, hashPassword, listUsers, noRerunShortcut, noExternalImages;
 	string rerunButton, settingsButton;
 	string addUser, setPassword, deleteUser, resetLink, setRoles, roles;
 	string unusedConfig;
@@ -1080,6 +1148,8 @@ ServerOptions parseServerArgs(string[] args, string[string] env, out ArgsAction 
 		"design", "Design style: " ~ designNamesAll.join(", "), &o.theme.design,
 		"theme-mode", "auto | light | dark", &o.theme.mode,
 		"no-theme-switch", "Hide the viewer's appearance menu", &noSwitch,
+		"no-external-images", "Load images only from the app, the map tiles and [server] imageSources", &noExternalImages,
+		"slow-run-warning-ms", "Log runs that hold a thread this long (default 1000, 0 = off)", &o.slowRunWarningMs,
 		"rerun-button", "Where the rerun button goes: header (default), menu (one ⋮ menu) or hidden", &rerunButton,
 		"settings-button", "Where the appearance button goes: header (default), menu or hidden", &settingsButton,
 		"no-rerun-shortcut", "The R key does not rerun the app", &noRerunShortcut,
@@ -1131,6 +1201,8 @@ ServerOptions parseServerArgs(string[] args, string[string] env, out ArgsAction 
 	}
 	if (noSwitch)
 		o.allowThemeSwitch = false;
+	if (noExternalImages)
+		o.externalImages = false;
 	if (rerunButton !is null)
 		o.ui.rerunButton = uiPlacement(rerunButton, "--rerun-button");
 	if (settingsButton !is null)

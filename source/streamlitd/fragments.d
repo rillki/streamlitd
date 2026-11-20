@@ -110,23 +110,49 @@ mixin template FragmentElements()
 	/// Called while a dialog's body runs, it opens a dialog on top of that one (streamlitd only):
 	/// Esc and × close the top one, and the one below keeps its state.
 	///
-	/// A dialog opened because of a session value (`if (st.session.get!bool("editing")) st.dialog(...)`)
-	/// would open again on the next full rerun after the user closed it. `onDismiss` fixes that:
-	/// closing it with ×, Esc or a click outside reruns the app and calls `onDismiss` first, e.g.
-	/// `onDismiss: { st.session.remove("editing"); }`.
+	/// `openKey` opens the dialog from a session value: it shows while `st.session[openKey]` is
+	/// set (to anything but `false` or null, e.g. the id of the record being edited), and closing
+	/// it with ×, Esc or a click outside removes the key. `st.closeDialog()` closes it from its
+	/// body, e.g. after Save:
+	/// ---
+	/// if (st.button("Edit")) st.session["editing"] = ticket.id;
+	/// st.dialog("Edit ticket", (St d) {
+	///     ...
+	///     if (d.button("Save")) { save(); d.closeDialog(); }
+	/// }, openKey: "editing");
+	/// ---
+	/// `onDismiss` runs when the user closes the dialog with ×, Esc or a click outside (after
+	/// `openKey` is removed), for other cleanup. A dialog opened with a plain
+	/// `if (st.session.get!bool("editing")) st.dialog(...)` needs it, or it opens again on the
+	/// next full rerun: `onDismiss: { st.session.remove("editing"); }`.
 	void dialog(string title, void delegate(St) body_, string width = "small", bool dismissible = true,
-		string key = null, void delegate() onDismiss = null)
+		string key = null, void delegate() onDismiss = null, string openKey = null)
 	{
+		if (openKey.length && !dialogKeySet(openKey))
+			return;
 		// nested: inside the innermost dialog whose body is running; otherwise the dialog layer
 		auto parent = sess.dialogStack.length ? sess.dialogStack[$ - 1] : new St(sess, [3]);
 		auto fid = "d:" ~ (key.length ? key : title);
 		auto props = jo("title", title, "width", width, "dismissible", dismissible);
-		if (onDismiss !is null && dismissible)
+		auto dismiss = onDismiss;
+		if (openKey.length)
+		{
+			auto s = sess;
+			dismiss = () {
+				s.session.remove(openKey);
+				if (onDismiss !is null)
+					onDismiss();
+			};
+			sess.dialogOpenKeys[fid] = openKey;
+		}
+		else
+			sess.dialogOpenKeys.remove(fid);
+		if (dismiss !is null && dismissible)
 		{
 			// a trigger without an element of its own: the browser sends it when the dialog is closed
 			auto did = fid ~ ":dismiss";
 			WidgetMeta m;
-			m.onChange = onDismiss;
+			m.onChange = dismiss;
 			m.trigger = true;
 			sess.newWidgetMeta[did] = m;
 			sess.seenIds[did] = true;
@@ -136,8 +162,44 @@ mixin template FragmentElements()
 		sess.registerFragment(fid, body_, blk.path.dup, null, 0);
 		blk.fragmentId = fid;
 		sess.dialogStack ~= blk;
-		scope (exit) sess.dialogStack = sess.dialogStack[0 .. $ - 1];
+		sess.dialogFids ~= fid;
+		scope (exit)
+		{
+			sess.dialogStack = sess.dialogStack[0 .. $ - 1];
+			sess.dialogFids = sess.dialogFids[0 .. $ - 1];
+		}
 		body_(blk);
+	}
+
+	/// Close the dialog whose body is running: remove its `openKey` (if it has one) and rerun the
+	/// whole app, in which the dialog is not drawn again. A dialog below a nested one stays open
+	/// when it is opened from session state (e.g. its own `openKey`).
+	void closeDialog()
+	{
+		import streamlitd.errors : StreamlitAPIException;
+		string fid;
+		if (sess.dialogFids.length)
+			fid = sess.dialogFids[$ - 1];
+		else if (sess.runningFragment && sess.currentFragment.length > 2 && sess.currentFragment[0 .. 2] == "d:")
+			fid = sess.currentFragment;
+		if (!fid.length)
+			throw new StreamlitAPIException("closeDialog() must be called inside a dialog's body");
+		if (auto k = fid in sess.dialogOpenKeys)
+			sess.session.remove(*k);
+		rerun();
+	}
+
+	private bool dialogKeySet(string k)
+	{
+		import std.variant : Variant;
+		if (!sess.session.has(k))
+			return false;
+		auto v = sess.session[k];
+		if (!v.hasValue || v.peek!(typeof(null)) !is null)
+			return false;
+		if (auto b = v.peek!bool)
+			return *b;
+		return true;
 	}
 
 

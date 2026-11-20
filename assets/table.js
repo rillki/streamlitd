@@ -768,8 +768,13 @@ window.StTable = (function () {
     draw();
   }
 
+  // Text that a spreadsheet would run as a formula gets a leading "'" (CSV injection); numbers
+  // such as -1.5 stay. The same rule as DataFrame.toCsv(',', true) in dataframe.d: keep in sync.
+  const CSV_NUMBER = /^[+-]?((\d+\.?\d*|\.\d+)([eE][+-]?\d+)?|inf(inity)?|nan)$/i;
+  const csvSafe = (s) => (/^[=+\-@\t\r]/.test(s) && !CSV_NUMBER.test(s) ? "'" + s : s);
+
   function downloadCsv(h, cols, data, label) {
-    const q = (s) => (/[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s);
+    const q = (s) => { s = csvSafe(s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const lines = [cols.map((c) => q(label(c))).join(",")];
     data.forEach((r) => lines.push(cols.map((c) => { const v = r[c.i]; return q(v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v)); }).join(",")));
     const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv" });

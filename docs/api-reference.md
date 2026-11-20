@@ -610,9 +610,14 @@ FragmentRef fragment(void delegate(St) body_, double runEvery = 0, string key = 
 `st.fragment`: the body reruns on its own when a widget inside it changes, without rerunning the whole app. `runEvery` (seconds) reruns it periodically (live dashboards). Pass a lambda `(St f) { ... }`; for a named function use `toDelegate(&fn)`. Event-driven updates (streamlitd only): `refreshWhen` is asked each time a `runEvery` run is due, and `false` skips that run (nothing runs, nothing is sent) until the next period; it runs on the server's event loop, so keep it light (a version counter, a file's modification time). `refreshOn` subscribes the fragment to topics (comma-separated), which `refreshFragments(topic)` reruns at once in every open tab, from any thread. The returned `FragmentRef` reruns this fragment in this tab with `refresh()`.
 
 ```d
-void dialog(string title, void delegate(St) body_, string width = "small", bool dismissible = true, string key = null, void delegate() onDismiss = null)
+void dialog(string title, void delegate(St) body_, string width = "small", bool dismissible = true, string key = null, void delegate() onDismiss = null, string openKey = null)
 ```
-`st.dialog`: shows a modal dialog. Its widgets rerun only the dialog. The dialog stays open while it reruns and closes on the next full rerun in which it is not opened again (e.g. after `st.rerun()`), or when the user dismisses it. Called while a dialog's body runs, it opens a dialog on top of that one (streamlitd only): Esc and × close the top one, and the one below keeps its state.  A dialog opened because of a session value (`if (st.session.get!bool("editing")) st.dialog(...)`) would open again on the next full rerun after the user closed it. `onDismiss` fixes that: closing it with ×, Esc or a click outside reruns the app and calls `onDismiss` first, e.g. `onDismiss: { st.session.remove("editing"); }`.
+`st.dialog`: shows a modal dialog. Its widgets rerun only the dialog. The dialog stays open while it reruns and closes on the next full rerun in which it is not opened again (e.g. after `st.rerun()`), or when the user dismisses it. Called while a dialog's body runs, it opens a dialog on top of that one (streamlitd only): Esc and × close the top one, and the one below keeps its state.  `openKey` opens the dialog from a session value: it shows while `st.session[openKey]` is set (to anything but `false` or null, e.g. the id of the record being edited), and closing it with ×, Esc or a click outside removes the key. `st.closeDialog()` closes it from its body, e.g. after Save:  if (st.button("Edit")) st.session["editing"] = ticket.id; st.dialog("Edit ticket", (St d) { ... if (d.button("Save")) { save(); d.closeDialog(); } }, openKey: "editing");  `onDismiss` runs when the user closes the dialog with ×, Esc or a click outside (after `openKey` is removed), for other cleanup. A dialog opened with a plain `if (st.session.get!bool("editing")) st.dialog(...)` needs it, or it opens again on the next full rerun: `onDismiss: { st.session.remove("editing"); }`.
+
+```d
+void closeDialog()
+```
+Close the dialog whose body is running: remove its `openKey` (if it has one) and rerun the whole app, in which the dialog is not drawn again. Dialogs below a nested one stay open.
 
 ```d
 StatusContainer status(string label, bool expanded = false, string state = "running")
@@ -752,6 +757,9 @@ What was clicked in a `st.calendarGrid` (on the run triggered by the click only)
 bool opCast(T : bool)() const
 ```
 Did something get clicked in this run?
+
+#### `enum maxGridDays`
+The longest range `st.calendarGrid` draws, in days (about ten years).
 
 ```d
 GridEvent calendarGrid(GridRow[] rows, GridItem[] items, Date start, Date end, string unit = "day", string key = null, string focus = null, int height = 0, Date today = Date.init, string summaryLabel = null, int expanded = 0)
@@ -1914,7 +1922,7 @@ Array of `{column: value}` objects.
 ```d
 string toCsv(char separator = ',', bool safe = false)
 ```
-CSV text.  `safe`: text cells that a spreadsheet would run as a formula (starting with `=`, `+`, `-`, `@`, Tab or CR, and not a number) get a leading `'`. Use it for files people open in Excel when the data holds text users typed ("CSV injection").
+CSV text.  `safe`: text cells that a spreadsheet would run as a formula (starting with `=`, `+`, `-`, `@`, Tab or CR, and not a number) get a leading `'`. Use it for files people open in Excel when the data holds text users typed ("CSV injection"). The tables' built-in "⬇ CSV" button applies the same rule (`csvSafe` in table.js).
 
 ## Caching
 
@@ -2383,7 +2391,7 @@ Send an event to a keyed widget that triggers a run, e.g. a click in `st.calenda
 ```d
 AppTest dismissDialog(string title)
 ```
-Close a dialog like the user does with × or Esc (call `run()` afterwards). Without `onDismiss` the server never hears of it, so this throws.
+Close a dialog like the user does with × or Esc (call `run()` afterwards). Without `onDismiss` or `openKey` the server never hears of it, so this throws.
 
 ```d
 AppTest setContext(RequestContext c)

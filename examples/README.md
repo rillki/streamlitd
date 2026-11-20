@@ -6,7 +6,8 @@ Runnable apps, from a ten-line hello world to multi-page business apps. Run any 
 cd examples/hello && dub run --compiler=ldc2
 ```
 
-Then open <http://localhost:8501> (the `prod` example is at <http://localhost:8501/app/>).
+Then open <http://localhost:8501> (the `prod` example lives at <http://localhost:8501/app/>; the
+root redirects there).
 
 > **Demo login: `alice` / `streamlitd-demo`** — the same in every example that has a login.
 >
@@ -63,13 +64,13 @@ LaTeX, highlighted code, Plotly, maps and custom components.
 
 ### prod
 A production setup: `config.toml`, secrets, a base URL path (`/app/`), worker threads (a busy
-session doesn't block the others).
+session doesn't block the others), images from other sites blocked (`externalImages = false`).
 
 ![prod](../docs/images/example-prod.png)
 
 ### auth
 Login with users from `secrets.toml` (**alice / streamlitd-demo**) and single sign-on (the "Mock SSO"
-button works only in the tests, which start a mock provider), a user menu, and an admin panel.
+button appears only while the tests' mock provider runs), a user menu, and an admin panel.
 
 ![auth](../docs/images/login.png)
 
