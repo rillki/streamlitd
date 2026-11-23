@@ -922,7 +922,7 @@ URL slug of a title.
 ```d
 Page navigation(Page[] pages, string position = "sidebar", string sections = "headings")
 ```
-`st.navigation` — declares the pages and returns the selected one; call `.run(st)` on it. `position`: "sidebar", "top" (links in the header bar; sections become dropdowns, and on narrow screens everything moves into a ☰ menu) or "hidden". Group pages with `Page.section`. `sections`: "headings" (default) or "collapsible": in the sidebar, sections fold, and the current page's section is open.
+`st.navigation` — declares the pages and returns the selected one; call `.run(st)` on it. `position`: "sidebar", "top" (links in the header bar; sections become dropdowns, and on narrow screens everything moves into a ☰ menu) or "hidden". Group pages with `Page.section`. `sections`: "headings" (default) or "collapsible": in the sidebar, sections fold, and the current page's section is open. Pages with `roles` are left out for users without one of them (see `Page.roles`).
 
 ```d
 void switchPage(string page)

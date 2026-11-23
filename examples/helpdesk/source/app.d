@@ -17,13 +17,12 @@ void app(St st)
 	auto t0 = now;
 	auto open = ts.count!(t => t.isOpen);
 	auto overdue = ts.count!(t => t.overdue(t0));
-	Page[] pages = [
+	auto pages = [
 		Page(&dashboard, "Dashboard", "📊", badge: overdue ? overdue.to!string : null),
 		Page(&tickets, "Tickets", "🎫", section: "Support", badge: open ? open.to!string : null),
 		Page(&customers, "Customers", "🏢", section: "Support"),
+		Page(&admin, "Users", "👥", section: "Settings", roles: ["admin"]), // only admins see it
 	];
-	if (st.user.isAdmin)
-		pages ~= Page(&admin, "Users", "👥", section: "Settings");
 	auto page = st.navigation(pages, sections: "collapsible");
 	st.userMenu(["Help"]);
 	page.run(st);

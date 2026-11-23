@@ -50,10 +50,10 @@ void admin(St st)
 
 void app(St st)
 {
-    Page[] pages = [Page(&home, "Home", "🏠")];
-    if (st.user.isAdmin)
-        pages ~= Page(&admin, "Admin", "🛡️");
-    auto page = st.navigation(pages, position: "top");
+    auto page = st.navigation([
+        Page(&home, "Home", "🏠"),
+        Page(&admin, "Admin", "🛡️", roles: ["admin"]),   // only admins see and open it
+    ], position: "top");
     st.userMenu(); // picture or initials, "Account settings", "Log out"
     page.run(st);
 }
@@ -121,6 +121,7 @@ st.write("Quarterly numbers");
 | `st.user.isAdmin`, `st.user.hasRole("x")` | role checks |
 | `st.requireLogin()` | send anonymous visitors to the login page |
 | `st.requireRole("x")` | login page for anonymous visitors, an error and stop for users without the role |
+| `Page(..., roles: ["x", "y"])` | a page for users with any of these roles: others don't see it in the navigation; its URL sends anonymous visitors to the login page and shows others the `requireRole` error |
 | `requireRole(req, res, "x")` | in [API routes](api-endpoints.md#login-and-access-control): 401 without login, 403 without the role |
 
 Where roles come from:

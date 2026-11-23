@@ -40,7 +40,7 @@ and agent), or as `bob` (an agent) with the same password.
 | Dashboard | KPI tiles (open tickets with a trend of tickets opened per day, overdue, solved today), tickets by status as a proportion bar, a bar chart, recent activity as a feed |
 | Tickets | filters (a required segmented control, a multiselect, a selectbox, a search), a configured table (pinned column, SLA progress bars, colours by status and priority, totals), the selected ticket's details, comments as a timeline, status and assignee changes, an edit dialog whose "Close ticket…" opens a confirmation on top, a CSV export built on click |
 | Customers | a data editor with a `select` column for the plan and a `number` column for seats, checked before saving (names unique, emails valid) |
-| Users | `st.userAdmin()`, only for the admin role (`st.requireRole("admin")`) |
+| Users | `st.userAdmin()`, only for the admin role (`Page(..., roles: ["admin"])`: others don't see it) |
 
 **Live updates.** Every change goes through the store (`source/helpdesk/store.d`), which then calls
 `refreshFragments("helpdesk")`. The ticket list and the dashboard are fragments subscribed to that

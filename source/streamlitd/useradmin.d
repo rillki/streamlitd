@@ -40,7 +40,8 @@ mixin template AccountElements()
 		requireLogin();
 		if (!user.hasRole(role))
 		{
-			error("You need the **" ~ role ~ "** role to see this page.", "🔒");
+			import streamlitd.pages : noAccessMessage;
+			error(noAccessMessage([role], true), "🔒");
 			stop();
 		}
 	}

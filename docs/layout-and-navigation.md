@@ -244,6 +244,10 @@ mixin StreamlitMain!app;
   start over. `st.resetWidgets("key", ...)` forgets values on purpose, e.g. after saving a
   form.
 - `Page(..., badge: "3")` shows a small counter next to the page, e.g. unread messages.
+- `Page(..., roles: ["admin"])` makes a page for users with one of these roles (streamlitd only).
+  Others don't see it in the navigation. Opening its URL sends anonymous visitors to the login
+  page and shows other users an error. If the default page is not for them, the first page they
+  may open takes its place at `/` ([Roles](authentication.md#roles)).
 - `navigation(pages, sections: "collapsible")`:
   - sidebar sections fold;
   - the section of the current page is open;

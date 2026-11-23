@@ -16,7 +16,6 @@ void home(St st)
 
 void reports(St st)
 {
-	st.requireRole("editor"); // an error and stop for everybody else
 	st.title("📊 Reports");
 	st.write("Only users with the **editor** role see this page.");
 }
@@ -30,10 +29,12 @@ void admin(St st)
 void app(St st)
 {
 	st.setPageConfig(title: "Accounts demo");
-	Page[] pages = [Page(&home, "Home", "🏠"), Page(&reports, "Reports", "📊")];
-	if (st.user.isAdmin)
-		pages ~= Page(&admin, "Admin", "🛡️");
-	auto page = st.navigation(pages, position: "top");
+	// pages for some roles: hidden from others, and their URL shows an error
+	auto page = st.navigation([
+		Page(&home, "Home", "🏠"),
+		Page(&reports, "Reports", "📊", roles: ["editor"]),
+		Page(&admin, "Admin", "🛡️", roles: ["admin"]),
+	], position: "top");
 	if (st.userMenu(["Help"]) == "Help")
 		st.toast("Ask an administrator for an invite to add a colleague.");
 	page.run(st);

@@ -165,6 +165,7 @@ and `labelVisibility: "visible" | "hidden" | "collapsed"`.
 | `st.switch_page("pages/x.py")` | `st.switchPage("Title or url-path")` |
 | `st.page_link("x", label=, icon=)` | `st.pageLink("url-path", "Label", "🏠")` |
 | `st.navigation({"Reports": [...]}, position="top")` | `Page(&f, "Sales", section: "Reports")` + `st.navigation(pages, position: "top")` |
+| `if is_admin: pages.append(st.Page(admin))` | `Page(&admin, "Admin", roles: ["admin"])`: hidden from others, and its URL is guarded too |
 | (no equivalent) | `st.breadcrumbs()`, `st.topbar.button(...)`, `st.footer.caption(...)`, `st.banner(...)`, `st.userMenu([...])` ([Layout](layout-and-navigation.md#app-shell-header-bar-footer-and-banners)) |
 
 ## Users and authentication

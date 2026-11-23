@@ -76,8 +76,8 @@ button appears only while the tests' mock provider runs), a user menu, and an ad
 
 ### accounts
 Sign-up without making password hashes by hand: the first account (sign up as **alice /
-streamlitd-demo**) becomes the administrator. Later sign-ups need an invite. Also roles, a page for
-one role, the account page, and the admin panel.
+streamlitd-demo**) becomes the administrator. Later sign-ups need an invite. Also roles, pages for
+one role (`Page(..., roles:)`), the account page, and the admin panel.
 
 ![accounts](../docs/images/example-accounts.png)
 

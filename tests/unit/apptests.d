@@ -712,6 +712,53 @@ unittest
 	assert(bad.exceptions.length == 1 && bad.exceptions[0]["message"].get!string.canFind("position"));
 }
 
+unittest
+{
+	// pages for some roles: hidden from others; their URL logs anonymous visitors in or shows an error
+	string ran;
+	auto at = new AppTest((St st) {
+		auto page = st.navigation([
+			Page((St s) { ran = "home"; }, "Home", roles: ["staff"]),
+			Page((St s) { ran = "news"; }, "News"),
+			Page((St s) { ran = "users"; }, "Users", roles: ["admin", "owner"]),
+		]);
+		page.run(st);
+	}).loginAs("ann", ["admin", "staff"]).run();
+	string[] menu() { return at.messages("navigation")[$ - 1]["pages"][].map!(p => p["title"].get!string).array; }
+	assert(menu == ["Home", "News", "Users"] && ran == "home");
+	at.sess.pagePath = "users";
+	at.run();
+	assert(ran == "users");
+	// a user without the roles: no Users in the menu, an error on its URL, Home falls back to News
+	at.sess.pagePath = "";
+	at.loginAs("bob").run();
+	assert(menu == ["News"] && ran == "news" && !at.elements("alert").length, menu.to!string);
+	at.sess.pagePath = "users";
+	ran = null;
+	at.run();
+	assert(ran is null && menu == ["News"]);
+	auto err = at.elements("alert");
+	assert(err.length == 1 && err[0]["body"].get!string.canFind("You need the **admin** or **owner** role"), err.to!string);
+	assert(at.messages("navigation")[$ - 1]["title"].get!string == "Users");
+	// anonymous: sent to the login page
+	at.logout();
+	at.sess.pagePath = "users";
+	at.run();
+	assert(ran is null && at.messages("navigate")[$ - 1]["url"].get!string.canFind("auth/login"));
+	// no page for this user at all, at the root: an error, and the address stays "/"
+	auto none = new AppTest((St st) {
+		auto pg = st.navigation([Page((St s) {}, "Users", roles: ["admin"])]);
+		st.breadcrumbs();
+		pg.run(st);
+	}).loginAs("bob").run();
+	auto nav = none.messages("navigation")[$ - 1];
+	assert(nav["current"].get!string == "" && none.elements("breadcrumbs")[0]["items"].length == 1, nav.toString);
+	assert(none.elements("alert")[0]["body"].get!string.canFind("You need the **admin** role"));
+	// requireRole shows the same message
+	auto rr = new AppTest((St st) { st.requireRole("finance"); }).loginAs("bob").run();
+	assert(rr.elements("alert")[0]["body"].get!string.canFind("You need the **finance** role"));
+}
+
 // ---------------------------------------------------------------- menus and navigation: menuButton, breadcrumbs, pagination
 
 unittest

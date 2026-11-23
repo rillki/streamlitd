@@ -125,12 +125,17 @@ unittest // dashboard counts
 	assert(sum == 24);
 }
 
-unittest // the users page is for admins only
+unittest // the users page is for admins only: declared with roles: ["admin"], as in app.d
 {
 	fresh();
-	auto at = new AppTest(&admin).loginAs("bob", ["agent"]).run();
-	assert(!at.headings.canFind("Users"));
-	assert(at.alerts.length >= 1);
+	auto at = new AppTest((St st) {
+		st.navigation([Page(&customers, "Customers"), Page(&admin, "Users", roles: ["admin"])]).run(st);
+	}).loginAs("bob", ["agent"]);
+	at.sess.pagePath = "users"; // opened by its URL
+	at.run();
+	assert(!at.headings.canFind("Users") && at.alerts.length == 1, at.alerts.to!string);
+	at.loginAs("alice", ["admin"]).run();
+	assert(at.headings.canFind("Users"));
 }
 
 private import std.conv : to;

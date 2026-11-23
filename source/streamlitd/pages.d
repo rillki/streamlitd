@@ -23,16 +23,21 @@ struct Page
 	/// A small counter or label next to the page in the navigation, e.g. "3" unread (streamlitd
 	/// only). Set it in each run, like the rest of the navigation.
 	string badge;
+	/// Only users with one of these roles may open the page (streamlitd only). Others don't see
+	/// it in the navigation; opening its URL sends anonymous visitors to the login page and shows
+	/// other users an error. Empty = everybody.
+	string[] roles;
 
 	this(void function(St) fn, string title, string icon = null, string urlPath = null, bool isDefault = false,
-		string section = null, string badge = null)
+		string section = null, string badge = null, string[] roles = null)
 	{
-		this(toDelegate(fn), title, icon, urlPath, isDefault, section, badge);
+		this(toDelegate(fn), title, icon, urlPath, isDefault, section, badge, roles);
 	}
 
 	this(AppFn fn, string title, string icon = null, string urlPath = null, bool isDefault = false,
-		string section = null, string badge = null)
+		string section = null, string badge = null, string[] roles = null)
 	{
+		this.roles = roles;
 		this.badge = badge;
 		this.fn = fn;
 		this.title = title;
@@ -71,6 +76,17 @@ string slugify(string title)
 	return r;
 }
 
+/// The error shown on a page the user may not open (also used by `st.requireRole`).
+package string noAccessMessage(const string[] roles, bool loggedIn)
+{
+	import std.algorithm : map;
+	import std.array : join;
+	import streamlitd.text : escapeMarkdown;
+	if (!loggedIn || !roles.length)
+		return "Log in to see this page.";
+	return "You need the " ~ roles.map!(r => "**" ~ escapeMarkdown(r) ~ "**").join(" or ") ~ " role to see this page.";
+}
+
 /// Page elements mixed into `St`.
 mixin template PageElements()
 {
@@ -79,7 +95,8 @@ mixin template PageElements()
 	/// `position`: "sidebar", "top" (links in the header bar; sections become dropdowns, and on
 	/// narrow screens everything moves into a ☰ menu) or "hidden". Group pages with `Page.section`.
 	/// `sections`: "headings" (default) or "collapsible": in the sidebar, sections fold, and the
-	/// current page's section is open.
+	/// current page's section is open. Pages with `roles` are left out for users without one of
+	/// them (see `Page.roles`).
 	Page navigation(Page[] pages, string position = "sidebar", string sections = "headings")
 	{
 		if (sections != "headings" && sections != "collapsible")
@@ -88,18 +105,61 @@ mixin template PageElements()
 			throw new StreamlitAPIException("navigation() needs at least one page");
 		if (position != "sidebar" && position != "top" && position != "hidden")
 			throw new StreamlitAPIException(`navigation() position must be "sidebar", "top" or "hidden", not "` ~ position ~ `"`);
-		size_t def = 0;
-		foreach (i, ref p; pages)
+		// pages the user may not open are left out; asking for one by its URL is handled below
+		Page[] all = pages;
+		Page wanted;
+		bool wantedFound;
+		foreach (ref p; all)
 		{
 			if (p.urlPath.length == 0)
 				p.urlPath = slugify(p.title);
-			if (p.isDefault)
-				def = i;
+			if (p.urlPath == sess.pagePath && sess.pagePath.length)
+			{
+				wanted = p;
+				wantedFound = true;
+			}
 		}
-		size_t sel = def;
+		pages = null;
+		foreach (p; all)
+			if (mayOpen(p))
+				pages ~= p;
+		if (!pages.length || (wantedFound && !mayOpen(wanted)))
+		{
+			// anonymous visitors log in and come back; others get an error, the menu still works
+			auto denied = wantedFound && !mayOpen(wanted) ? wanted : all[0];
+			if (!user.isLoggedIn && sess.authEnabled)
+				login();
+			if (pages.length)
+				navigationOf(pages, position, sections, size_t.max, denied);
+			else
+				navigationOf([denied], "hidden", sections, 0, denied); // nothing to offer: no menu
+			import streamlitd.pages : noAccessMessage;
+			auto msg = noAccessMessage(denied.roles, user.isLoggedIn);
+			return Page((St st) { st.error(msg, "🔒"); }, denied.title, denied.icon, denied.urlPath);
+		}
+		size_t sel = size_t.max;
 		foreach (i, p; pages)
 			if (p.urlPath == sess.pagePath && sess.pagePath.length)
 				sel = i;
+		return navigationOf(pages, position, sections, sel);
+	}
+
+	private bool mayOpen(const ref Page p)
+	{
+		import std.algorithm : any;
+		return !p.roles.length || p.roles.any!(r => user.hasRole(r));
+	}
+
+	// send the navigation for `pages` (all of which the user may open) and return the selected
+	// one; `sel` = size_t.max: the default page. `denied`: a page shown with an error instead.
+	private Page navigationOf(Page[] pages, string position, string sections, size_t sel, Page denied = Page.init)
+	{
+		size_t def = 0;
+		foreach (i, ref p; pages)
+			if (p.isDefault)
+				def = i;
+		if (sel == size_t.max)
+			sel = def;
 		sess.navPagePaths = null;
 		auto list = Json.emptyArray;
 		foreach (i, p; pages)
@@ -108,16 +168,19 @@ mixin template PageElements()
 			list ~= jo("title", p.title, "icon", p.icon, "urlPath", i == def ? "" : p.urlPath, "section", p.section,
 				"badge", p.badge);
 		}
+		auto cur = denied.title.length ? denied : pages[sel];
+		// a denied page keeps the address that was asked for ("" at the root: the URL doesn't jump)
+		immutable curPath = denied.title.length ? (sess.pagePath.length ? sess.pagePath : "") : sel == def ? "" : pages[sel].urlPath;
 		// breadcrumbs: default page › section › current page
 		auto crumbs = Json.emptyArray;
-		if (sel != def)
+		if (curPath.length)
 			crumbs ~= jo("label", pages[def].title, "urlPath", "");
-		if (pages[sel].section.length)
-			crumbs ~= jo("label", pages[sel].section);
-		crumbs ~= jo("label", pages[sel].title, "urlPath", sel == def ? "" : pages[sel].urlPath);
+		if (cur.section.length)
+			crumbs ~= jo("label", cur.section);
+		crumbs ~= jo("label", cur.title, "urlPath", curPath);
 		sess.navCrumbs = crumbs;
-		sess.send(jo("type", "navigation", "pages", list, "current", sel == def ? "" : pages[sel].urlPath,
-			"position", position, "title", pages[sel].title, "sections", sections));
+		sess.send(jo("type", "navigation", "pages", list, "current", curPath,
+			"position", position, "title", cur.title, "sections", sections));
 		return pages[sel];
 	}
 
