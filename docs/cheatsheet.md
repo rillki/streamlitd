@@ -12,7 +12,7 @@ Python keyword arguments: `st.slider("x", 0, 10, 5, step: 2, key: "s")`. Python'
 | script body | `void app(St st) { ... }` plus `mixin StreamlitMain!app;` |
 | `streamlit run app.py` | `dub run --compiler=ldc2` (or `./app`) |
 | `streamlit run app.py --server.port 8080` | `./app --port 8080` |
-| `st.set_page_config(page_title=, page_icon=, layout="wide", initial_sidebar_state=)` | `st.setPageConfig(title:, icon:, layout: Layout.wide, initialSidebarState:, design:, colorScheme:, rerunButton:, settingsButton:)` (`icon`: emoji, URL or local image file) |
+| `st.set_page_config(page_title=, page_icon=, layout="wide", initial_sidebar_state=)` | `st.setPageConfig(title:, icon:, layout: Layout.wide, initialSidebarState:, design:, colorScheme:, rerunButton:, settingsButton:)` (`icon`: `":material/name:"` [icon](icons.md), emoji, URL or local image file) |
 | `[client] toolbarMode`, `[ui] hideTopBar` (closest match) | `[ui] rerunButton` / `settingsButton` = `header`, `menu`, `hidden`; `st.rerunButton()`, `st.settingsButton()` to place them anywhere ([Header controls](layout-and-navigation.md#header-controls-rerun-and-appearance)) |
 | (no equivalent) | `[server] externalImages = false`: the page loads images only from the app (no tracking pixels in user text) |
 | `page_icon` from bytes / app-wide favicon | `st.setFavicon(bytes, "image/png")`; `[server] favicon = "logo.svg"` or `--favicon logo.svg` |
@@ -40,7 +40,7 @@ Python keyword arguments: `st.slider("x", 0, 10, 5, step: 2, key: "s")`. Python'
 |---|---|
 | `st.success/info/warning/error(msg, icon=)` | same names, `icon:` |
 | `st.exception(e)` | `st.exception(e)` |
-| `st.toast("Saved", icon="✅")` | `st.toast("Saved", icon: "✅")` |
+| `st.toast("Saved", icon="✅")` | `st.toast("Saved", icon: ":material/check_circle:")` (or an emoji) |
 | `with st.spinner("Loading"): work()` | `{ auto s = st.spinner("Loading"); work(); }` or `st.spinner("Loading", { work(); });` |
 | `bar = st.progress(0); bar.progress(50, text=)` | `auto bar = st.progress(0); bar.progress(50, "text");` (int 0..100 or double 0..1) |
 | `with st.status("Working") as s: ...; s.update(label=, state="complete")` | `auto s = st.status("Working"); s.write(...); s.update(label: "Done", state: "complete");` |
@@ -161,9 +161,9 @@ and `labelVisibility: "visible" | "hidden" | "collapsed"`.
 
 | Python | D |
 |---|---|
-| `pg = st.navigation([st.Page(f, title=, icon=)]); pg.run()` | `auto pg = st.navigation([Page(&f, "Title", "📈")]); pg.run(st);` |
+| `pg = st.navigation([st.Page(f, title=, icon=)]); pg.run()` | `auto pg = st.navigation([Page(&f, "Title", ":material/monitoring:")]); pg.run(st);` |
 | `st.switch_page("pages/x.py")` | `st.switchPage("Title or url-path")` |
-| `st.page_link("x", label=, icon=)` | `st.pageLink("url-path", "Label", "🏠")` |
+| `st.page_link("x", label=, icon=)` | `st.pageLink("url-path", "Label", ":material/home:")` |
 | `st.navigation({"Reports": [...]}, position="top")` | `Page(&f, "Sales", section: "Reports")` + `st.navigation(pages, position: "top")` |
 | `if is_admin: pages.append(st.Page(admin))` | `Page(&admin, "Admin", roles: ["admin"])`: hidden from others, and its URL is guarded too |
 | (no equivalent) | `st.breadcrumbs()`, `st.topbar.button(...)`, `st.footer.caption(...)`, `st.banner(...)`, `st.userMenu([...])` ([Layout](layout-and-navigation.md#app-shell-header-bar-footer-and-banners)) |
@@ -205,7 +205,7 @@ and `labelVisibility: "visible" | "hidden" | "collapsed"`.
 | `@app.get("/items/{id}")` | `@path("/items/:id") @method(HTTPMethod.GET) Item get(long _id);` in an interface (`import vibe.web.rest;`) |
 | `raise HTTPException(404)` | `throw new HTTPStatusException(HTTPStatus.notFound, "...")` |
 | `Depends(current_user)` | `@before!requireUser("user")` + a `UserInfo user` parameter |
-| `/docs`, `/openapi.json` | `[api] docs = true` (or `STREAMLITD_API_DOCS=true`, `--api-docs`); `@apiDoc("summary")` on methods |
+| `/docs`, `/openapi.json` | `"versions": ["StreamlitdApiDocs"]` in dub.json, then `[api] docs = true` (or `STREAMLITD_API_DOCS=true`, `--api-docs`); `@apiDoc("summary")` on methods |
 
 More in [JSON API endpoints](api-endpoints.md).
 

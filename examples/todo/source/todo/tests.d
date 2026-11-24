@@ -37,7 +37,7 @@ unittest // boards are per user, saved to the file
 	assert(s.board("bob").tasks.length == 9); // bob's board is his own
 	auto again = new Store(path, false);
 	assert(again.board("ann").tasks.canFind!(x => x.title == "Water the plants" && x.done));
-	auto l = again.addList("ann", "Shopping", "🛒");
+	auto l = again.addList("ann", "Shopping", ":material/shopping_cart:");
 	again.removeList("ann", "inbox"); // the inbox stays
 	again.removeList("ann", "home");
 	assert(again.board("ann").lists.map!(x => x.id).array == ["inbox", "work", l]);
@@ -134,8 +134,8 @@ unittest // hostile input: tags hold only safe characters, titles are shown as t
 	assert(labels.canFind!(l => l.canFind(`\!\[x\]`) && l.canFind("&#58;red")), labels.to!string);
 	// limits per person
 	foreach (i; s.board("ann").lists.length .. maxLists)
-		s.addList("ann", "L" ~ i.to!string, "📝");
-	assertThrown!LimitError(s.addList("ann", "one more", "📝"));
+		s.addList("ann", "L" ~ i.to!string, ":material/flag:");
+	assertThrown!LimitError(s.addList("ann", "one more", ":material/flag:"));
 	s.change("ann", (ref Board x) { foreach (i; x.tasks.length .. maxTasks) x.tasks ~= Task(x.nextId++, "inbox", "t"); });
 	assertThrown!LimitError(s.add("ann", Task(0, "inbox", "too many")));
 	assert(s.board("bob").tasks.length == 9); // other people are not affected

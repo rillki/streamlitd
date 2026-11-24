@@ -9,7 +9,7 @@ test("text, number and slider inputs", async ({ page }) => {
   await expect(leftText(page)).toContainText("name=Ann pwdlen=0 age=30 weight=70.5 level=25 range=20-80 size=M");
   await rerun(page, async () => { await page.getByLabel("Name").fill("Bob"); await page.getByLabel("Name").press("Enter"); });
   await rerun(page, async () => { await page.getByLabel("Password").fill("secret"); await page.getByLabel("Password").blur(); });
-  await rerun(page, () => widget(page, "number_input", "Age").getByRole("button", { name: "Increment" }).click());
+  await rerun(page, () => widget(page, "number_input", "Age").getByRole("button", { name: "Increment", exact: true }).click());
   await rerun(page, async () => { const w = page.getByLabel("Weight (kg)"); await w.fill("80"); await w.press("Enter"); });
   await rerun(page, async () => {
     const s = widget(page, "slider", "Level").locator("input[type=range]");
@@ -44,8 +44,8 @@ test("choice widgets", async ({ page }) => {
 test("callbacks, keyed state and st.rerun", async ({ page }) => {
   await open(page, "widgets");
   const counter = page.getByTestId("st-metric").filter({ hasText: "Counter" });
-  await rerun(page, () => page.getByRole("button", { name: "➕ Increment" }).click());
-  await rerun(page, () => page.getByRole("button", { name: "➕ Increment" }).click());
+  await rerun(page, () => page.locator("button.st-btn", { hasText: "Increment" }).click());
+  await rerun(page, () => page.locator("button.st-btn", { hasText: "Increment" }).click());
   await expect(counter.locator(".metric-value")).toHaveText("2");
   await rerun(page, () => page.getByRole("button", { name: "Reset", exact: true }).click());
   await expect(counter.locator(".metric-value")).toHaveText("0");

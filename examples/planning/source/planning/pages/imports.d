@@ -279,7 +279,7 @@ private void review(St st)
 
 private void done(St st)
 {
-	st.success("Imported " ~ st.session.get!int("import-applied", 0).to!string ~ " plan cells.", icon: "✅");
+	st.success("Imported " ~ st.session.get!int("import-applied", 0).to!string ~ " plan cells.", icon: ":material/check_circle:");
 	if (st.button("Import another file", type: "primary"))
 	{
 		foreach (k; ["import-csv", "import-name", "import-map", "import-applied"])

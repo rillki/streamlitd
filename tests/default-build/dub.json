@@ -1,0 +1,8 @@
+{
+	"name": "default-build",
+	"description": "Build check: without dub versions, Plotly, Leaflet, the OpenAPI generator and Swagger UI stay out of the binary",
+	"targetType": "executable",
+	"dependencies": { "streamlitd": { "path": "../.." } },
+	"sourcePaths": ["."],
+	"importPaths": ["."]
+}

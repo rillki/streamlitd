@@ -15,14 +15,13 @@ void listsPage(St st)
 	auto b = s.board(user);
 	st.title("Lists");
 	auto fm = st.form("new-list", clearOnSubmit: true);
-	auto c = fm.columns([1.0, 4]);
-	auto icon = c[0].textInput("Icon", "📝", maxChars: 4, key: "list-icon");
-	auto name = c[1].textInput("Name", maxChars: maxListName, key: "list-name", placeholder: "e.g. Shopping");
+	auto name = fm.textInput("Name", maxChars: maxListName, key: "list-name", placeholder: "e.g. Shopping");
+	auto listIcon = fm.pills("Icon", listIcons.dup, 0, key: "list-icon", required: true);
 	if (fm.formSubmitButton("Add list") && name.strip.length)
 	{
 		try
 		{
-			s.addList(user, name.strip, icon.strip);
+			s.addList(user, name.strip, listIcon);
 			st.rerun();
 		}
 		catch (LimitError e)
@@ -32,7 +31,7 @@ void listsPage(St st)
 	{
 		auto open = b.tasks.count!(t => t.list == l.id && !t.done);
 		auto row = st.columns([6.0, 1]);
-		row[0].markdown(escapeMarkdown(l.icon) ~ " **" ~ escapeMarkdown(l.name) ~ "** · " ~ open.to!string ~ " open");
+		row[0].markdown(iconMarkdown(l.icon) ~ " **" ~ escapeMarkdown(l.name) ~ "** · " ~ open.to!string ~ " open");
 		if (i > 0 && row[1].button("Delete", key: "del-list-" ~ l.id))
 			st.session["delete-list"] = l.id;
 	}

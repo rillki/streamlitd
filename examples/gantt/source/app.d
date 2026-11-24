@@ -9,12 +9,12 @@ import gantt.pages.table;
 
 void app(St st)
 {
-	st.setPageConfig(title: "Project plan", icon: "📅", layout: Layout.wide);
+	st.setPageConfig(title: "Project plan", icon: ":material/calendar_month:", layout: Layout.wide);
 	auto d = today;
 	auto late = store.tasks.count!(t => t.late(d));
 	auto page = st.navigation([
-		Page(&timelinePage, "Timeline", "📅"),
-		Page(&tablePage, "Tasks", "📋", badge: late ? late.to!string : null),
+		Page(&timelinePage, "Timeline", ":material/timeline:"),
+		Page(&tablePage, "Tasks", ":material/table:", badge: late ? late.to!string : null),
 	]);
 	page.run(st);
 }

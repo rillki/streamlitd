@@ -146,7 +146,7 @@ void routes(URLRouter r)
 
 void app(St st)
 {
-	st.setPageConfig(title: "Todos + API", icon: "✅");
+	st.setPageConfig(title: "Todos + API", icon: ":material/task_alt:");
 	st.title("Todos");
 	st.caption("The same list is served as JSON at `api/todos`. Change it with curl, then press Refresh.");
 

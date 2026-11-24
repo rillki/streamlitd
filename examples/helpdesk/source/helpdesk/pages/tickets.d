@@ -42,7 +42,7 @@ private void ticketsBody(St st, St f)
 	auto list = filtered(s.tickets, s, status, prios, assignee, q);
 	if (!list.length)
 	{
-		f.emptyState("No tickets match", "Change the filters above.", "🔍");
+		f.emptyState("No tickets match", "Change the filters above.", ":material/search:");
 		return;
 	}
 	auto sel = f.dataframe(ticketFrame(list, s), hideIndex: true, onSelect: "rerun", rowKey: "id", key: "ticket-table",
@@ -50,7 +50,7 @@ private void ticketsBody(St st, St f)
 		totals: ["ticket": "Total", "title": "count", "age": "mean"]);
 	// safe: titles are typed by people; a spreadsheet must not run "=..." in them as a formula
 	f.downloadButton("Export CSV", () => ticketFrame(list, s).select("ticket", "title", "customer", "priority", "status",
-		"assignee").toCsv(',', true), "tickets.csv", "text/csv", icon: "⬇️");
+		"assignee").toCsv(',', true), "tickets.csv", "text/csv", icon: ":material/download:");
 
 	if (!sel.keys.length)
 	{
@@ -74,9 +74,9 @@ private void detail(St st, St f, Store s, Ticket t, string who)
 		details([["Customer", escapeMarkdown(s.customerName(t.customer))], ["Priority", "**" ~ t.priority ~ "**"], ["Status", t.status],
 			["Assignee", t.assignee.length ? t.assignee : "nobody"], ["Opened", ago(now - t.created) ~ " ago"],
 			["Answer due", t.overdue(now) ? ":red[overdue by " ~ ago(now - t.due) ~ "]" : "in " ~ ago(t.due - now)]], inline: false);
-		TimelineItem[] items = [TimelineItem("Opened", ago(now - t.created) ~ " ago", null, "📨")];
+		TimelineItem[] items = [TimelineItem("Opened", ago(now - t.created) ~ " ago", null, ":material/mail:")];
 		foreach (cm; t.comments)
-			items ~= TimelineItem(escapeMarkdown(cm.author), ago(now - cm.at) ~ " ago", escapeMarkdown(cm.text), "💬");
+			items ~= TimelineItem(escapeMarkdown(cm.author), ago(now - cm.at) ~ " ago", escapeMarkdown(cm.text), ":material/chat:");
 		timeline(items);
 		auto fm = form("comment-" ~ t.id.to!string, clearOnSubmit: true);
 		auto text = fm.textArea("Add a comment", key: "comment-text-" ~ t.id.to!string, height: 80, maxChars: maxComment);

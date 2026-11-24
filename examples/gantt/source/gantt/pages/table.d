@@ -66,5 +66,5 @@ void tablePage(St st)
 		if (edit.length && s.task(edit).id.length)
 			taskDialog(st, s, s.task(edit), "edit-task");
 	}, refreshOn: topic, key: "table");
-	st.downloadButton("Export CSV", () => taskFrame(store).drop("id").toCsv(',', true), "tasks.csv", "text/csv", icon: "⬇️");
+	st.downloadButton("Export CSV", () => taskFrame(store).drop("id").toCsv(',', true), "tasks.csv", "text/csv", icon: ":material/download:");
 }

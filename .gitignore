@@ -25,8 +25,8 @@ __*
 tests/doc-snippets/
 examples/*/tutorial
 examples/*/api
-tests/no-api-docs/no-api-docs
-tests/no-api-docs/.dub/
+tests/default-build/default-build
+tests/default-build/.dub/
 examples/*/custom
 examples/*/accounts
 # user stores and generated cookie secrets of the examples

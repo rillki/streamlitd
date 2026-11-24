@@ -18,6 +18,7 @@ Optional parameters are usually passed by name: `st.slider("x", 0, 10, 5, step: 
 - [Charts & maps](#charts--maps)
 - [Media, files & downloads](#media-files--downloads)
 - [Navigation (multipage)](#navigation-multipage)
+- [Icons](#icons)
 - [Custom components](#custom-components)
 - [Custom elements & widgets](#custom-elements--widgets)
 - [App control, page config, themes, auth (`St` core)](#app-control-page-config-themes-auth-st-core)
@@ -182,14 +183,14 @@ void timeline(TimelineItem[] items)
 A vertical list of events (streamlitd only), newest or oldest first as given.
 
 ```d
-void rerunButton(string label = "Rerun", string icon = "⟳", string help = null)
+void rerunButton(string label = "Rerun", string icon = ":material/refresh:", string help = null)
 ```
-A button that reruns the whole app, like ⟳ in the header (streamlitd only). Place it anywhere, e.g. `st.sidebar.rerunButton()` with `[ui] rerunButton = "hidden"`.
+A button that reruns the whole app, like the rerun button in the header (streamlitd only). Place it anywhere, e.g. `st.sidebar.rerunButton()` with `[ui] rerunButton = "hidden"`.
 
 ```d
-void settingsButton(string label = "Appearance", string icon = "⚙", string help = null)
+void settingsButton(string label = "Appearance", string icon = ":material/settings:", string help = null)
 ```
-A button that opens the viewer's appearance panel (mode, design style, color scheme) next to it, like ⚙ in the header (streamlitd only). It shows nothing while the app does not let viewers change the appearance (`[theme] allowSwitch = false`).
+A button that opens the viewer's appearance panel (mode, design style, color scheme) next to it, like the gear button in the header (streamlitd only). It shows nothing while the app does not let viewers change the appearance (`[theme] allowSwitch = false`).
 
 ```d
 void exception(Throwable e)
@@ -217,7 +218,7 @@ void metric(string label, double value, string delta = null, string deltaColor =
 ditto
 
 ```d
-void emptyState(string title, string body_ = null, string icon = "🗂️")
+void emptyState(string title, string body_ = null, string icon = ":material/inbox:")
 ```
 A placeholder for "nothing here yet" (streamlitd only): an icon, a title and a Markdown body, e.g. when a filter matches no rows.
 
@@ -424,7 +425,7 @@ string[] treeSelect(string label, TreeNode[] nodes, string[] value = null, bool 
 Pick nodes of a tree in a searchable pop-up (streamlitd only). Returns the ids of the picked nodes in tree order. With `multi`, checking a node checks its whole subtree (also a parent id in `value`), and a node is included when all of its children are; without it, one node. Ids that are not in the tree are dropped.
 
 ```d
-void copyButton(string text, string label = "Copy", string icon = "📋", string help = null, bool url = false)
+void copyButton(string text, string label = "Copy", string icon = ":material/content_copy:", string help = null, bool url = false)
 ```
 A button that copies `text` to the clipboard (streamlitd only); it does not rerun the app. With `url`, a path such as "/auth/reset?token=..." is copied as a full URL of this app (the browser adds the address it is on).
 
@@ -806,12 +807,12 @@ ditto, spec as JSON text.
 ```d
 void map(DataFrame df, string latitude = null, string longitude = null, string size = null, double radius = 0, string color = null, double zoom = -1, int height = 400, bool useContainerWidth = true)
 ```
-`st.map` — points on an interactive map (Leaflet). Latitude/longitude columns are detected automatically (`lat`/`latitude`, `lon`/`lng`/`longitude`) unless named. `size` names a column with the radius in meters (or use `radius` for all points); `color` is a hex color or a column with hex colors. Tiles come from OpenStreetMap unless `[map] tileUrl` is configured.
+`st.map` — points on an interactive map (Leaflet). Latitude/longitude columns are detected automatically (`lat`/`latitude`, `lon`/`lng`/`longitude`) unless named. `size` names a column with the radius in meters (or use `radius` for all points); `color` is a hex color or a column with hex colors. Tiles come from OpenStreetMap unless `[map] tileUrl` is configured. Needs the dub version `StreamlitdMaps` (Leaflet is built in only then).
 
 ```d
 Json plotlyChart(Json figure, bool useContainerWidth = true, string theme = "streamlit", int height = 0, string key = null, string onSelect = "ignore")
 ```
-`st.plotly_chart` — renders a Plotly figure (`{"data": [...], "layout": {...}}`, e.g. from `fig.to_json()` in Python or built in D). `theme: "streamlit"` applies the active design style; pass `null` for Plotly's own look. With `onSelect: "rerun"` the chart acts as a widget and returns the current selection (`{"points": [...]}`, or null).
+`st.plotly_chart` — renders a Plotly figure (`{"data": [...], "layout": {...}}`, e.g. from `fig.to_json()` in Python or built in D). `theme: "streamlit"` applies the active design style; pass `null` for Plotly's own look. With `onSelect: "rerun"` the chart acts as a widget and returns the current selection (`{"points": [...]}`, or null). Needs the dub version `StreamlitdPlotly` (Plotly is built in only then).
 
 ```d
 Json plotlyChart(string figureJson, bool useContainerWidth = true, string theme = "streamlit", int height = 0, string key = null, string onSelect = "ignore")
@@ -835,7 +836,7 @@ void image(string pathOrUrl, string caption = null, int width = 0, bool useConta
 ```d
 void setFavicon(string emojiUrlOrPath)
 ```
-The page favicon: an emoji, an http(s)/data URL, or a local image file (served from the app). Same as `st.setPageConfig(icon: ...)`.
+The page favicon: an icon (`":material/home:"`), an emoji, an http(s)/data URL, or a local image file (served from the app). Same as `st.setPageConfig(icon: ...)`.
 
 ```d
 void setFavicon(const(ubyte)[] data, string mime = null)
@@ -947,7 +948,32 @@ Breadcrumbs with an explicit trail (streamlitd only). `urlPaths[i]` makes item i
 ```d
 string userMenu(string[] items = null, bool logout = true, string key = null, bool account = true, bool rerun = false, bool appearance = false)
 ```
-The user menu in the header bar: the logged-in user's picture (or initials) and name, opening a menu with `items` and "Log out". Returns the item clicked in this run, otherwise null. Signed out, it shows a "Log in" button; without `[auth]` configured it shows nothing. It is always placed in `st.topbar`, wherever it is called. With `account`, users from the user store also get "Account settings" (name, email, password: `/auth/account`). `rerun` and `appearance` add "Rerun" and "Appearance…" (the header's ⟳ and ⚙, e.g. with `[ui] rerunButton = "hidden"`).
+The user menu in the header bar: the logged-in user's picture (or initials) and name, opening a menu with `items` and "Log out". Returns the item clicked in this run, otherwise null. Signed out, it shows a "Log in" button; without `[auth]` configured it shows nothing. It is always placed in `st.topbar`, wherever it is called. With `account`, users from the user store also get "Account settings" (name, email, password: `/auth/account`). `rerun` and `appearance` add "Rerun" and "Appearance…" (the header's rerun and appearance buttons, e.g. with `[ui] rerunButton = "hidden"`).
+
+## Icons
+
+Source: [`source/streamlitd/icons.d`](../source/streamlitd/icons.d)
+
+See [Icons](icons.md).
+
+#### `enum string[] coreIconNames`
+The Material Symbols every app has without `icon!` (the icons streamlitd's own UI uses, and common app icons). Other names need `icon!":material/<name>:"` or `bundleIcons!`.
+
+#### `template icon(string spec)`
+`icon!":set/name:"`: compiles the icon into the app and returns the same string, so it fits any `icon` parameter: `Page(&launch, "Launch", icon!":material/rocket_launch:")`. `material` icons come with streamlitd; any other set is read from `icons/<set>/<name>.svg` on the app's string import paths (e.g. `"stringImportPaths": ["views"]` and `views/icons/acme/logo.svg` for `icon!":acme/logo:"`).
+
+#### `enum string[] bundleIcons(specs...)`
+Compiles several icons in, e.g. names the app builds at run time or Streamlit code ported as plain strings: `static immutable myIcons = bundleIcons!(":material/rocket:", ":acme/logo:");`. Returns the names.
+
+```d
+void registerIcon(string setSlashName, string svg)
+```
+Add an icon at run time (e.g. SVG text from a file or a database): `registerIcon("acme/logo", svg)` makes `":acme/logo:"` available. Throws if the name or the SVG is not acceptable (an `<svg>` root; no scripts, event handlers or external references).
+
+```d
+bool hasIcon(string name)
+```
+True if `":set/name:"` (or `"set/name"`) is available in this app.
 
 ## Custom components
 
@@ -1115,7 +1141,7 @@ Sleep without blocking other sessions (yields to the event loop).
 ```d
 void setPageConfig(string title = null, string icon = null, Layout layout = Layout.centered, string initialSidebarState = "auto", string theme = null, bool allowThemeSwitch = true, string colorScheme = null, string design = null, string rerunButton = null, string settingsButton = null)
 ```
-Configure the page (`st.set_page_config`). `icon` is the browser-tab favicon: an emoji, an http(s)/data URL, or a local image file. `colorScheme` (alias `theme`) and `design` select the color scheme and design style (see `colorSchemeNames`, `designNames`); `allowThemeSwitch: false` hides the viewer's appearance menu. `rerunButton` and `settingsButton` ("header", "menu" or "hidden") move the header's ⟳ and ⚙ (default: `[ui]` in config.toml); they apply until changed.
+Configure the page (`st.set_page_config`). `icon` is the browser-tab favicon: an icon (`":material/home:"`, see docs/icons.md), an emoji, an http(s)/data URL, or a local image file. `colorScheme` (alias `theme`) and `design` select the color scheme and design style (see `colorSchemeNames`, `designNames`); `allowThemeSwitch: false` hides the viewer's appearance menu. `rerunButton` and `settingsButton` ("header", "menu" or "hidden") move the header's rerun and appearance buttons (default: `[ui]` in config.toml); they apply until changed.
 
 ```d
 void setTheme(string scheme = null, string mode = null, string design = null)
@@ -1922,7 +1948,7 @@ Array of `{column: value}` objects.
 ```d
 string toCsv(char separator = ',', bool safe = false)
 ```
-CSV text.  `safe`: text cells that a spreadsheet would run as a formula (starting with `=`, `+`, `-`, `@`, Tab or CR, and not a number) get a leading `'`. Use it for files people open in Excel when the data holds text users typed ("CSV injection"). The tables' built-in "⬇ CSV" button applies the same rule (`csvSafe` in table.js).
+CSV text.  `safe`: text cells that a spreadsheet would run as a formula (starting with `=`, `+`, `-`, `@`, Tab or CR, and not a number) get a leading `'`. Use it for files people open in Excel when the data holds text users typed ("CSV injection"). The tables' built-in "CSV" download button applies the same rule (`csvSafe` in table.js).
 
 ## Caching
 
@@ -1959,7 +1985,7 @@ See [Core concepts](concepts.md#user-text-in-markdown).
 ```d
 string escapeMarkdown(string s) @safe pure
 ```
-Escape `s` so Markdown shows it as typed: no formatting, links, images, colour directives (`:red[...]`), math (`$...$`) or HTML. Use it whenever user input goes into `st.markdown`, `st.write`, labels, captions, feeds and the like:  st.markdown("**" ~ escapeMarkdown(ticket.title) ~ "**");
+Escape `s` so Markdown shows it as typed: no formatting, links, images, colour directives (`:red[...]`), icons (`:material/home:`), math (`$...$`) or HTML. Use it whenever user input goes into `st.markdown`, `st.write`, labels, captions, feeds and the like:  st.markdown("**" ~ escapeMarkdown(ticket.title) ~ "**");
 
 ## Secrets
 
@@ -2146,7 +2172,7 @@ A design style from `[theme.designs.<name>]` (see `registerDesign`).
 A custom element's browser files from `[elements.<name>]` (see `registerElement`).
 
 #### `struct UiOptions`
-Server settings (see `serve`). Where the header's rerun (⟳) and appearance (⚙) buttons go (`[ui]`).
+Server settings (see `serve`). Where the header's rerun and appearance (gear) buttons go (`[ui]`).
 
 ```d
 string uiPlacement(string v, string what)

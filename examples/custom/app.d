@@ -31,7 +31,7 @@ void app(St st)
 	st.title("Your own widgets and themes");
 	st.customElement("badge", Json(["text": Json("custom element"), "tone": Json("primary")]));
 	st.markdown("The **acme** and **dusk** color schemes and the **neon** design were added by this app. " ~
-		"Pick them in the settings menu (⚙, top right).");
+		"Pick them in the appearance menu (the gear button, top right).");
 
 	st.header("A custom widget");
 	auto stars = st.customWidget!int("rating", "How do you like it?", 3, Json(["max": Json(5)]), key: "stars",

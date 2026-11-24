@@ -6,7 +6,7 @@ import std.format : format;
 
 void app(St st)
 {
-	st.setPageConfig(title: "Widgets", icon: "🎛️", layout: Layout.wide);
+	st.setPageConfig(title: "Widgets", icon: ":material/tune:", layout: Layout.wide);
 	st.title("Widget gallery");
 	st.caption("Every interaction reruns this D function from top to bottom.");
 
@@ -47,7 +47,7 @@ void app(St st)
 		subheader("Session state & callbacks");
 		st.session.setDefault("count", 0);
 		auto bc = columns([1, 1, 3]);
-		bc[0].button("➕ Increment", key: "inc", onClick: () { st.session["count"] = st.session.get!int("count") + 1; });
+		bc[0].button("Increment", key: "inc", icon: ":material/add:", onClick: () { st.session["count"] = st.session.get!int("count") + 1; });
 		if (bc[1].button("Reset", key: "reset"))
 			st.session["count"] = 0;
 		bc[2].metric("Counter", st.session.get!int("count"), st.session.get!int("count") > 0 ? "+1" : null);
@@ -111,7 +111,7 @@ void app(St st)
 		warning("Warning message");
 		error("Error message");
 		if (button("Toast me"))
-			toast("Hello from a toast!", icon: "🍞");
+			toast("Hello from a toast!", icon: ":material/notifications:");
 		if (button("Run long task"))
 		{
 			auto bar = progress(0, "Working...");
@@ -138,7 +138,7 @@ void more(St st)
 	auto cols = st.columns(3);
 	foreach (i, name; ["Revenue", "Orders", "Customers"])
 	{
-		auto c = cols[i].card(name, "Last 30 days", icon: ["💰", "📦", "👥"][i]);
+		auto c = cols[i].card(name, "Last 30 days", icon: [":material/payments:", ":material/inventory_2:", ":material/group:"][i]);
 		c.metric(name, ["$48.2k", "1,204", "312"][i], ["+12%", "+3%", "-1%"][i]);
 		c.button("Open " ~ name, key: "card-" ~ name);
 	}
@@ -166,9 +166,9 @@ void more(St st)
 	st.subheader("Timeline");
 	st.timeline([
 		TimelineItem("Order placed", "09:12", "Order **#1042**, 3 items", null, null),
-		TimelineItem("Payment received", "09:14", null, "💳", "success"),
+		TimelineItem("Payment received", "09:14", null, icon!":material/credit_card:", "success"),
 		TimelineItem("Address check", "09:20", "The street name was corrected.", null, "warning"),
-		TimelineItem("Shipped", "11:05", null, "🚚", "info"),
+		TimelineItem("Shipped", "11:05", null, ":material/local_shipping:", "info"),
 	]);
 
 	st.subheader("People and records");

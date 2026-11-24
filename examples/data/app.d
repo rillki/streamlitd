@@ -31,7 +31,7 @@ DataFrame waves(int points)
 
 void app(St st)
 {
-	st.setPageConfig(title: "Data", icon: "📊", layout: Layout.wide);
+	st.setPageConfig(title: "Data", icon: ":material/table:", layout: Layout.wide);
 	st.title("Data & charts");
 
 	auto df = cacheData!loadSales(24);

@@ -10,12 +10,12 @@ import monitor.pages.alerts;
 
 void app(St st)
 {
-	st.setPageConfig(title: "Monitor", icon: "📈", layout: Layout.wide);
+	st.setPageConfig(title: "Monitor", icon: ":material/monitoring:", layout: Layout.wide);
 	auto open = metrics.unacked;
 	auto page = st.navigation([
-		Page(&overview, "Overview", "📈"),
-		Page(&servicesPage, "Services", "🖥️"),
-		Page(&alertsPage, "Alerts", "🔔", badge: open ? open.to!string : null),
+		Page(&overview, "Overview", ":material/monitoring:"),
+		Page(&servicesPage, "Services", icon!":material/dns:"),
+		Page(&alertsPage, "Alerts", ":material/notifications:", badge: open ? open.to!string : null),
 	]);
 	// the navigation is drawn by full runs only: when the alert count changes, rerun the app so
 	// the badge follows (this fragment draws nothing)

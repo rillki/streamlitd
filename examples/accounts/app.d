@@ -6,7 +6,7 @@ import std.array : join;
 void home(St st)
 {
 	auto u = st.user;
-	st.title("👋 Welcome, " ~ escapeMarkdown(u.name));
+	st.title("Welcome, " ~ escapeMarkdown(u.name));
 	st.write("You are signed in as **" ~ escapeMarkdown(u.username) ~ "**. Roles: "
 		~ (u.roles.length ? "**" ~ escapeMarkdown(u.roles.join(", ")) ~ "**" : "none") ~ ".");
 	if (u.isAdmin)
@@ -16,13 +16,13 @@ void home(St st)
 
 void reports(St st)
 {
-	st.title("📊 Reports");
+	st.title("Reports");
 	st.write("Only users with the **editor** role see this page.");
 }
 
 void admin(St st)
 {
-	st.title("🛡️ Users");
+	st.title("Users");
 	st.userAdmin();
 }
 
@@ -31,9 +31,9 @@ void app(St st)
 	st.setPageConfig(title: "Accounts demo");
 	// pages for some roles: hidden from others, and their URL shows an error
 	auto page = st.navigation([
-		Page(&home, "Home", "🏠"),
-		Page(&reports, "Reports", "📊", roles: ["editor"]),
-		Page(&admin, "Admin", "🛡️", roles: ["admin"]),
+		Page(&home, "Home", ":material/home:"),
+		Page(&reports, "Reports", ":material/bar_chart:", roles: ["editor"]),
+		Page(&admin, "Admin", ":material/admin_panel_settings:", roles: ["admin"]),
 	], position: "top");
 	if (st.userMenu(["Help"]) == "Help")
 		st.toast("Ask an administrator for an invite to add a colleague.");

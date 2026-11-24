@@ -2,7 +2,7 @@
 module streamlitd.assetlist;
 
 /// Embedded asset paths (relative to assets/).
-enum assetNames = [
+enum string[] assetNames = [
 	"app.js",
 	"apple-touch-icon.png",
 	"calendar.js",
@@ -38,8 +38,6 @@ enum assetNames = [
 	"vendor/katex/fonts/KaTeX_Typewriter-Regular.woff2",
 	"vendor/katex/katex.min.css",
 	"vendor/katex/katex.min.js",
-	"vendor/leaflet/leaflet.css",
-	"vendor/leaflet/leaflet.js",
 	"vendor/licenses/plotly-LICENSE",
 	"vendor/licenses/swagger-ui-LICENSE",
 	"vendor/licenses/swagger-ui-NOTICE",
@@ -47,14 +45,24 @@ enum assetNames = [
 	"vendor/licenses/vega-embed-LICENSE",
 	"vendor/licenses/vega-lite-LICENSE",
 	"vendor/marked.min.js",
-	"vendor/plotly.min.js",
 	"vendor/vega-embed.min.js",
 	"vendor/vega-lite.min.js",
 	"vendor/vega.min.js",
 ];
 
-/// Swagger UI files, embedded only with the OpenAPI docs (see streamlitd.openapi).
-enum swaggerAssetNames = [
+/// Plotly, embedded only with the dub version StreamlitdPlotly (st.plotlyChart).
+enum string[] plotlyAssetNames = [
+	"vendor/plotly.min.js",
+];
+
+/// Leaflet, embedded only with the dub version StreamlitdMaps (st.map).
+enum string[] mapAssetNames = [
+	"vendor/leaflet/leaflet.css",
+	"vendor/leaflet/leaflet.js",
+];
+
+/// Swagger UI files, embedded only with the OpenAPI docs (dub version StreamlitdApiDocs, see streamlitd.openapi).
+enum string[] swaggerAssetNames = [
 	"vendor/swagger-ui/swagger-ui-bundle.js",
 	"vendor/swagger-ui/swagger-ui.css",
 ];

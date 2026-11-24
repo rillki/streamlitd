@@ -54,7 +54,7 @@ import std.conv : to;
 
 void app(St st)
 {
-    st.title("Hello, streamlitd 👋");
+    st.title("Hello, streamlitd");
     st.write("This is **markdown**, rendered in the browser.");
 
     auto name = st.textInput("Your name", "World");

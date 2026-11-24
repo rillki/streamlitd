@@ -6,17 +6,17 @@ import std.uni : toUpper;
 
 void home(St st)
 {
-	st.title("🏠 Home");
+	st.title("Home");
 	st.write("This is a multipage **streamlitd** app. Use the navigation bar at the top to switch pages;" ~
 		" the **Reports** pages are in a dropdown.");
-	st.pageLink("chat", "Go to the chat page", "💬");
+	st.pageLink("chat", "Go to the chat page", ":material/chat:");
 	if (st.button("Switch to settings"))
 		st.switchPage("Settings");
 }
 
 void chat(St st)
 {
-	st.title("💬 Echo bot");
+	st.title("Echo bot");
 	auto history = st.session.get!(string[][])("history");
 	foreach (m; history)
 		st.chatMessage(m[0]).markdown(m[1]);
@@ -38,7 +38,7 @@ void chat(St st)
 
 void settings(St st)
 {
-	st.title("⚙️ Settings");
+	st.title("Settings");
 	auto q = st.queryParams;
 	auto theme = st.radio("Theme", ["light", "dark"], q.get("theme", "light") == "dark" ? 1 : 0);
 	if (q["theme"] != theme)
@@ -51,9 +51,9 @@ void report(string what)(St st)
 	import std.algorithm : min;
 	import std.format : format;
 	st.breadcrumbs();                         // Home › Reports › <page>, from st.navigation
-	st.title("📈 " ~ what);
+	st.title(what);
 	st.write("The " ~ what ~ " report. This page is in the **Reports** section of the navigation.");
-	auto action = st.menuButton("Export", ["CSV", "Excel", "-", "Print"], icon: "⬇️", key: "export-" ~ what);
+	auto action = st.menuButton("Export", ["CSV", "Excel", "-", "Print"], icon: ":material/download:", key: "export-" ~ what);
 	if (action.length)
 		st.toast("Exported " ~ what ~ " as " ~ action);
 	string[] rows;
@@ -68,11 +68,11 @@ void app(St st)
 {
 	st.setPageConfig(title: "Multipage demo"); // no icon: the tab shows the current page's icon
 	auto page = st.navigation([
-		Page(&home, "Home", "🏠"),
-		Page(&chat, "Chat", "💬"),
-		Page(&report!"Sales", "Sales", "💰", section: "Reports"),
-		Page(&report!"Inventory", "Inventory", "📦", section: "Reports"),
-		Page(&settings, "Settings", "⚙️"),
+		Page(&home, "Home", ":material/home:"),
+		Page(&chat, "Chat", ":material/chat:"),
+		Page(&report!"Sales", "Sales", ":material/payments:", section: "Reports"),
+		Page(&report!"Inventory", "Inventory", ":material/inventory_2:", section: "Reports"),
+		Page(&settings, "Settings", ":material/settings:"),
 	], position: "top");
 	st.banner("**Demo data**: everything here resets when the server restarts.", "info");
 	if (st.topbar.button("Help", key: "help"))

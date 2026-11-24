@@ -2,6 +2,7 @@
 	"name": "extras",
 	"targetType": "executable",
 	"dependencies": { "streamlitd": { "path": "../.." } },
+	"versions": ["StreamlitdPlotly", "StreamlitdMaps"],
 	"sourcePaths": ["."],
 	"importPaths": ["."]
 }

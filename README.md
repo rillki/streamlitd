@@ -10,7 +10,7 @@ import streamlitd;
 
 void app(St st)
 {
-    st.title("Hello 👋");
+    st.title("Hello");
     auto name = st.textInput("Your name", "World");
     auto n = st.slider("Times", 1, 10, 3);
     if (st.button("Greet", type: "primary"))
@@ -91,7 +91,12 @@ win95, XP, brutalist, material and glass, each usable with any color scheme:
   [API endpoints](docs/api-endpoints.md).
 - **Testing:** headless `AppTest` for unit tests; Playwright end-to-end tests.
 - **Branding:** streamlitd's own favicon by default; set yours per app (`[server] favicon`, `--favicon`) or
-  per page (`st.setPageConfig(icon:)` with an emoji, URL or image file; multipage apps show the page icon).
+  per page (`st.setPageConfig(icon:)` with an icon, emoji, URL or image file; multipage apps show the page icon).
+- **SVG icons** as in Streamlit (`icon: ":material/home:"`) for pages, buttons, alerts, cards and
+  Markdown, drawn in the theme's colors; only the icons an app uses are built into its binary, and
+  apps can add their own: [Icons](docs/icons.md).
+- **Small binaries:** Plotly, maps and the API docs are [build options](docs/configuration.md#build-options-dub-versions)
+  that only the apps using them carry.
 
 ## Documentation
 
@@ -101,7 +106,7 @@ win95, XP, brutalist, material and glass, each usable with any color scheme:
 | [Tutorial](docs/tutorial.md) | build a dashboard step by step |
 | [Examples](examples/README.md) · [Example apps guide](docs/examples.md) | every example with a screenshot (demo login: alice / streamlitd-demo); five larger apps (helpdesk, purchase planning, TODO, Gantt planner, live monitor) and how to structure your own |
 | [Core concepts](docs/concepts.md) | reruns, state, callbacks, forms, fragments, caching, threads |
-| [Layout & navigation](docs/layout-and-navigation.md) · [Data & charts](docs/data-and-charts.md) · [Theming](docs/theming.md) | guides |
+| [Layout & navigation](docs/layout-and-navigation.md) · [Data & charts](docs/data-and-charts.md) · [Icons](docs/icons.md) · [Theming](docs/theming.md) | guides |
 | [Configuration](docs/configuration.md) · [Deployment](docs/deployment.md) (Docker, nginx, systemd) · [Authentication](docs/authentication.md) | running in production |
 | [Custom components](docs/custom-components.md) · [Extending](docs/extending.md) · [JSON API endpoints](docs/api-endpoints.md) · [Testing](docs/testing.md) | extending and testing |
 | [Porting from Python](docs/porting-from-python.md) · [Cheat sheet](docs/cheatsheet.md) · [API reference](docs/api-reference.md) | reference |

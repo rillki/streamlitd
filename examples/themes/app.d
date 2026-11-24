@@ -1,5 +1,5 @@
 /// Design gallery: design styles × color schemes × light/dark.
-/// Pick them from code (st.setTheme) in the sidebar, or from the ⚙ menu (top right).
+/// Pick them from code (st.setTheme) in the sidebar, or from the appearance menu (the gear button, top right).
 import streamlitd;
 import std.math : sin, cos;
 import std.algorithm : map;
@@ -19,12 +19,12 @@ void app(St st)
 		Theme t = Theme(scheme, mode, design);
 		if (custom)
 			t.overrides.primaryColor = colorPicker("Primary color", "#7c3aed", key: "primary");
-		setPageConfig(title: "Design gallery", icon: "🎨", layout: Layout.wide);
+		setPageConfig(title: "Design gallery", icon: ":material/palette:", layout: Layout.wide);
 		setTheme(t, allowThemeSwitch: !lock);
-		caption("Viewers can also switch design, color scheme and mode from the ⚙ menu (top right) unless locked.");
+		caption("Viewers can also switch design, color scheme and mode from the appearance menu (the gear button, top right) unless locked.");
 	}
 
-	st.title("Design gallery 🎨");
+	st.title("Design gallery");
 	st.markdown("Every **design style** works with every **color scheme**, in light and dark mode. " ~
 		"Code, `inline code`, [links](https://dlang.org) and :primary[accent text].");
 

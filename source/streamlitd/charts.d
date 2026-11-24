@@ -295,9 +295,15 @@ mixin template Charts()
 	/// automatically (`lat`/`latitude`, `lon`/`lng`/`longitude`) unless named. `size` names a column
 	/// with the radius in meters (or use `radius` for all points); `color` is a hex color or a column
 	/// with hex colors. Tiles come from OpenStreetMap unless `[map] tileUrl` is configured.
+	/// Needs the dub version `StreamlitdMaps` (Leaflet is built in only then).
 	void map(DataFrame df, string latitude = null, string longitude = null, string size = null,
 		double radius = 0, string color = null, double zoom = -1, int height = 400, bool useContainerWidth = true)
 	{
+		version (StreamlitdMaps) {} else
+		{
+			notBuiltIn("map()", "StreamlitdMaps");
+			return;
+		}
 		import streamlitd.errors : StreamlitAPIException;
 		import std.algorithm : canFind;
 		import std.uni : toLower;
@@ -334,13 +340,28 @@ mixin template Charts()
 			"attribution", sess.mapAttribution));
 	}
 
+	// an element whose library the app did not build in (see docs/configuration.md, "Build options")
+	private void notBuiltIn(string what, string ver)
+	{
+		import streamlitd.calendar : logOnce;
+		auto msg = what ~ ` is not built into this app: add "versions": ["` ~ ver ~ `"] to its dub.json`;
+		logOnce(msg);
+		error("`" ~ what ~ "` is not built into this app: add `\"versions\": [\"" ~ ver ~ "\"]` to its dub.json.");
+	}
+
 	/// `st.plotly_chart` — renders a Plotly figure (`{"data": [...], "layout": {...}}`, e.g. from
 	/// `fig.to_json()` in Python or built in D). `theme: "streamlit"` applies the active design style;
 	/// pass `null` for Plotly's own look. With `onSelect: "rerun"` the chart acts as a widget and
-	/// returns the current selection (`{"points": [...]}`, or null).
+	/// returns the current selection (`{"points": [...]}`, or null). Needs the dub version
+	/// `StreamlitdPlotly` (Plotly is built in only then).
 	Json plotlyChart(Json figure, bool useContainerWidth = true, string theme = "streamlit", int height = 0,
 		string key = null, string onSelect = "ignore")
 	{
+		version (StreamlitdPlotly) {} else
+		{
+			notBuiltIn("plotlyChart()", "StreamlitdPlotly");
+			return onSelect == "rerun" ? Json(null) : Json.undefined;
+		}
 		auto fig = figure.clone;
 		if (fig["data"].type == Json.Type.undefined)
 			fig["data"] = Json.emptyArray;

@@ -18,6 +18,7 @@ SECTIONS = [
     ("Charts & maps", "charts.d", "", "mixin"),
     ("Media, files & downloads", "mediaelements.d", "", "mixin"),
     ("Navigation (multipage)", "pages.d", "", None),
+    ("Icons", "icons.d", "See [Icons](icons.md).", None),
     ("Custom components", "components.d", "", None),
     ("Custom elements & widgets", "extensions.d", "See [Extending streamlitd](extending.md).", None),
     ("App control, page config, themes, auth (`St` core)", "delta.d", "", None),

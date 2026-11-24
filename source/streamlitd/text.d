@@ -2,7 +2,7 @@
 module streamlitd.text;
 
 /// Escape `s` so Markdown shows it as typed: no formatting, links, images, colour directives
-/// (`:red[...]`), math (`$...$`) or HTML. Use it whenever user input goes into `st.markdown`,
+/// (`:red[...]`), icons (`:material/home:`), math (`$...$`) or HTML. Use it whenever user input goes into `st.markdown`,
 /// `st.write`, labels, captions, feeds and the like:
 /// ---
 /// st.markdown("**" ~ escapeMarkdown(ticket.title) ~ "**");

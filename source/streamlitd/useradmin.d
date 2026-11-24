@@ -41,7 +41,7 @@ mixin template AccountElements()
 		if (!user.hasRole(role))
 		{
 			import streamlitd.pages : noAccessMessage;
-			error(noAccessMessage([role], true), "🔒");
+			error(noAccessMessage([role], true), ":material/lock:");
 			stop();
 		}
 	}
@@ -62,7 +62,7 @@ mixin template AccountElements()
 		auto md = (string s) => escapeMarkdown(s);
 		if (!user.isAdmin)
 		{
-			error("Only administrators can manage users.", "🔒");
+			error("Only administrators can manage users.", ":material/lock:");
 			return;
 		}
 		auto me = user.username;
@@ -73,7 +73,7 @@ mixin template AccountElements()
 			auto n = session.get!string(k("notice"), null);
 			session.remove(k("notice"));
 			if (n.length)
-				toast(n, "✅");
+				toast(n, ":material/check_circle:");
 		}
 
 		auto users = acc.users;
@@ -138,7 +138,7 @@ mixin template AccountElements()
 							{
 								info("Send this link to **" ~ md(u.username) ~ "**. It works once, for 24 hours, and lets them set a new password.");
 								code(link, "text");
-								copyButton(link, "Copy link", "📋", null, true);
+								copyButton(link, "Copy link", ":material/content_copy:", null, true);
 							}
 						}
 						else
@@ -197,7 +197,7 @@ mixin template AccountElements()
 			{
 				info("Send this sign-up link to the new user. It works once and expires after the chosen number of days.");
 				code(link, "text");
-				copyButton(link, "Copy invite link", "📋", null, true);
+				copyButton(link, "Copy invite link", ":material/content_copy:", null, true);
 			}
 			auto invs = acc.invites;
 			if (invs.length)

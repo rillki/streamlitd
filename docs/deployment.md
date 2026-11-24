@@ -212,6 +212,6 @@ For more than one replica, enable session affinity, e.g. with the ingress annota
 - [ ] Set `allowedOrigins` only if you really embed the app on another site.
 - [ ] Set `--max-upload-mb`, `--max-sessions` and `--idle-timeout` to fit your environment.
 - [ ] Keep the API docs (`[api] docs`, off by default) off on public deployments unless you want the
-      API's description to be visible, or build with the dub version `StreamlitdNoApiDocs` to leave
-      them out of the binary ([API endpoints](api-endpoints.md#openapi-and-swagger-ui)).
+      API's description to be visible; without the dub version `StreamlitdApiDocs` they are not in
+      the binary at all ([API endpoints](api-endpoints.md#openapi-and-swagger-ui)).
 - [ ] Only use custom components you trust (they run with access to the page).

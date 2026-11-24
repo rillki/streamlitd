@@ -198,7 +198,7 @@ if (auto prompt = st.chatInput("Ask something"))
 ```
 
 A `chatInput` called on the main area is pinned to the bottom of the page. The names `"user"` and
-`"assistant"` get default avatars; pass `avatar: "🦊"` for your own.
+`"assistant"` get default avatars; pass `avatar:` an icon (`":material/support_agent:"`), an emoji or an image file for your own.
 
 ![chat](images/chat-dark.png)
 
@@ -211,7 +211,7 @@ import streamlitd;
 void home(St st)
 {
     st.title("Home");
-    st.pageLink("reports", "Go to reports", "📊");
+    st.pageLink("reports", "Go to reports", ":material/bar_chart:");
     if (st.button("Open settings"))
         st.switchPage("Settings");
 }
@@ -223,9 +223,9 @@ void app(St st)
 {
     st.setPageConfig(title: "My app");
     auto page = st.navigation([
-        Page(&home, "Home", "🏠"),
-        Page(&reports, "Reports", "📊"),                 // URL: /reports
-        Page(&settings, "Settings", "⚙️", "config"),    // custom URL path: /config
+        Page(&home, "Home", ":material/home:"),
+        Page(&reports, "Reports", ":material/bar_chart:"),           // URL: /reports
+        Page(&settings, "Settings", ":material/settings:", "config"), // custom URL path: /config
     ]);
     // code here runs on every page (shared header, auth checks, ...)
     page.run(st);
@@ -263,10 +263,10 @@ to each other.
 <!-- no-compile -->
 ```d
 auto page = st.navigation([
-    Page(&home, "Home", "🏠"),
-    Page(&sales, "Sales", "💰", section: "Reports"),
-    Page(&stock, "Inventory", "📦", section: "Reports"),
-    Page(&settings, "Settings", "⚙️"),
+    Page(&home, "Home", ":material/home:"),
+    Page(&sales, "Sales", ":material/payments:", section: "Reports"),
+    Page(&stock, "Inventory", ":material/inventory_2:", section: "Reports"),
+    Page(&settings, "Settings", ":material/settings:"),
 ], position: "top");
 ```
 
@@ -330,7 +330,7 @@ It returns the item picked in this run, otherwise null, like a button. Signed ou
 
 ### Header controls: rerun and appearance
 
-The header's ⟳ (rerun the app) and ⚙ (the viewer's [appearance panel](theming.md#the-viewer-appearance-menu))
+The header's rerun button (rerun the app) and gear button (the viewer's [appearance panel](theming.md#the-viewer-appearance-menu))
 can stay there, move into one ⋮ menu, or leave the header so the app places them itself.
 
 ```toml
@@ -349,8 +349,8 @@ rerunShortcut = true       # the R key reruns the app, also when the button is h
 <!-- wrap -->
 ```d
 st.setPageConfig(rerunButton: "hidden", settingsButton: "hidden");   // this app only (default: [ui])
-st.sidebar.settingsButton();                  // "⚙ Appearance": opens the panel next to it
-st.footer.rerunButton("Refresh data", "🔄");   // reruns the whole app
+st.sidebar.settingsButton();                  // "Appearance" with a gear: opens the panel next to it
+st.footer.rerunButton("Refresh data", ":material/sync:");   // reruns the whole app
 st.userMenu(["Profile"], rerun: true, appearance: true);   // or as user-menu items
 ```
 
@@ -364,7 +364,7 @@ inside the window; Esc or a click elsewhere closes it.
 - `st.setPageConfig(rerunButton:, settingsButton:)` overrides `[ui]` until changed.
 
 When the app does not let viewers change the appearance at all (`[theme] allowSwitch = false`,
-`allowThemeSwitch: false`), ⚙, its menu item and `st.settingsButton()` are not shown anywhere.
+`allowThemeSwitch: false`), the gear button, its menu item and `st.settingsButton()` are not shown anywhere.
 
 ## Query parameters
 
@@ -382,11 +382,12 @@ if ("debug" in qp)
 
 <!-- wrap -->
 ```d
-st.setPageConfig(title: "Sales", icon: "📈", layout: Layout.wide,
+st.setPageConfig(title: "Sales", icon: ":material/monitoring:", layout: Layout.wide,
     initialSidebarState: "expanded", theme: "ocean");
 ```
 
-`icon` sets the browser-tab favicon. It can be an emoji (`"📈"`), an `http(s)://` or `data:` URL, or a
+`icon` sets the browser-tab favicon. It can be an [icon](icons.md) (`":material/monitoring:"`, drawn in
+the color scheme's primary color), an emoji (`"📈"`), an `http(s)://` or `data:` URL, or a
 **local image file** such as `"assets/logo.png"`; streamlitd serves the file itself. The wide layout uses the full browser width.
 
 ## Favicon
@@ -396,13 +397,14 @@ st.setPageConfig(title: "Sales", icon: "📈", layout: Layout.wide,
 Which icon a page shows, from highest priority to lowest:
 
 1. **The app sets it in a run**: `st.setPageConfig(icon: ...)` or `st.setFavicon(...)`.
-2. **The current page's icon** in a multipage app (`Page(&fn, "Reports", "📊")`), when the app sets none.
+2. **The current page's icon** in a multipage app (`Page(&fn, "Reports", ":material/bar_chart:")`), when the app sets none.
 3. **The app-wide favicon** from `[server] favicon = "logo.svg"`, `--favicon logo.svg` or
    `STREAMLITD_SERVER_FAVICON`. It is also served at `/favicon.ico`.
 4. **streamlitd's own icon** (above), shipped as SVG, PNG, Apple touch icon and `.ico`.
 
 <!-- wrap -->
 ```d
+st.setFavicon(":material/rocket_launch:");              // icon
 st.setFavicon("🚀");                                    // emoji
 st.setFavicon("https://dlang.org/favicon.ico");         // URL
 st.setFavicon(cast(const(ubyte)[]) `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="teal"/></svg>`, "image/svg+xml");

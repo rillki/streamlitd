@@ -81,5 +81,5 @@ void actualsPage(St st)
 			x: "month", y: ["amount"], color: "series", stack: false, height: 240);
 	}, refreshOn: topic, key: "actuals");
 
-	st.downloadButton("Download fact (CSV)", () => actualsFrame(store).drop("id").toCsv(',', true), "fact.csv", "text/csv", icon: "⬇️");
+	st.downloadButton("Download fact (CSV)", () => actualsFrame(store).drop("id").toCsv(',', true), "fact.csv", "text/csv", icon: ":material/download:");
 }

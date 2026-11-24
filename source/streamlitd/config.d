@@ -53,7 +53,7 @@ struct ElementConfig
 }
 
 /// Server settings (see `serve`).
-/// Where the header's rerun (⟳) and appearance (⚙) buttons go (`[ui]`).
+/// Where the header's rerun and appearance (gear) buttons go (`[ui]`).
 struct UiOptions
 {
 	string rerunButton = "header";    /// "header", "menu" (one ⋮ menu in the header) or "hidden"

@@ -312,6 +312,10 @@ Altair users can export their chart with `chart.to_json()` and pass the result h
 
 ## Plotly
 
+Plotly is a [build option](configuration.md#build-options-dub-versions): add
+`"versions": ["StreamlitdPlotly"]` to the app's `dub.json`. Without it, `st.plotlyChart` shows an
+error that names this line.
+
 <!-- wrap -->
 ```d
 auto sel = st.plotlyChart(`{
@@ -328,11 +332,14 @@ if (sel.type == Json.Type.object)
   transparent background. Pass `theme: null` for Plotly's default look.
 - `onSelect: "rerun"` makes the chart a widget. Clicking or lasso-selecting reruns the app, and the
   call returns `{"points": [{curveNumber, pointIndex, x, y}, ...]}`.
-- plotly.js (about 4.5 MB) is bundled and only loaded by pages that use it.
+- plotly.js (about 4.5 MB) is then bundled, and only loaded by pages that use it.
 
 ![plotly](images/plotly.png)
 
 ## Maps
+
+Maps are a [build option](configuration.md#build-options-dub-versions) too:
+`"versions": ["StreamlitdMaps"]` in the app's `dub.json` builds Leaflet in.
 
 <!-- wrap -->
 ```d
@@ -392,6 +399,6 @@ button is on the page; it does not rerun the app.
 when the CSV is opened in a spreadsheet ("CSV injection"). `toCsv(',', true)` puts a `'` before
 text that starts with `=`, `+`, `-`, `@`, Tab or CR (numbers stay as they are). Use it for exports
 of data that users typed: ticket titles, names, comments.
-The "⬇ CSV" button of the tables applies the same rule to its exports.
+The "CSV" download button of the tables applies the same rule to its exports.
 
 The upload limit is set by `--max-upload-mb` or `[server] maxUploadSize` (default 200 MB).

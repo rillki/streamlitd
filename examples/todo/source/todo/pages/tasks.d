@@ -67,7 +67,7 @@ void taskView(St st, string scope_, string title)
 			try
 			{
 				s.add(user, t);
-				st.toast("Added “" ~ escapeMarkdown(t.title) ~ "”", "✅");
+				st.toast("Added “" ~ escapeMarkdown(t.title) ~ "”", ":material/check_circle:");
 			}
 			catch (LimitError e)
 				st.error(e.msg);
@@ -94,9 +94,9 @@ private void listBody(St st, St f, Store s, string user, string scope_)
 	if (!list.length)
 	{
 		if (!all.length)
-			f.emptyState("Nothing here yet", "Add a task above.", "🌱");
+			f.emptyState("Nothing here yet", "Add a task above.", ":material/task_alt:");
 		else
-			f.emptyState("No tasks match", "Change the filters above.", "🔍");
+			f.emptyState("No tasks match", "Change the filters above.", ":material/search:");
 		return;
 	}
 	if (bulk)
@@ -130,7 +130,7 @@ private void taskRow(St st, St f, Store s, string user, Task x, TaskList[] showL
 	}
 	if (meta.length)
 		r[0].caption(meta);
-	if (r[1].button("Edit", key: "edit-" ~ x.id.to!string, icon: "✏️"))
+	if (r[1].button("Edit", key: "edit-" ~ x.id.to!string, icon: ":material/edit:"))
 		st.session["editing"] = x.id;
 }
 
@@ -159,7 +159,7 @@ private void bulkActions(St st, St f, Store s, string user, Task[] list, TaskLis
 	if (c[0].button("Complete", disabled: none, type: "primary"))
 	{
 		s.update(user, ids, (ref Task t) { t.done = true; });
-		st.toast("Completed " ~ ids.length.to!string, "✅");
+		st.toast("Completed " ~ ids.length.to!string, ":material/check_circle:");
 	}
 	if (c[1].button("Reopen", disabled: none))
 		s.update(user, ids, (ref Task t) { t.done = false; });

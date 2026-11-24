@@ -32,6 +32,8 @@
   const CUSTOM = Object.create(null);
   window.StreamlitD = Object.freeze({
     version: 1,
+    // an icon element for ":material/home:", an image URL or an emoji (null for none)
+    icon: (spec) => StUI.icon(spec),
     registerElement(name, def) {
       if (typeof name !== "string" || !def || typeof def.render !== "function")
         throw new Error("usage: StreamlitD.registerElement(name, { render(box, el, api) { ... } })");
@@ -63,6 +65,8 @@
     return e;
   }
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // icons: ":material/home:", an image file/URL or an emoji (see ui.js)
+  const icon = StUI.icon, iconText = StUI.iconText;
 
   // ------------------------------------------------------------------ markdown
   const COLOR_RE = /:(red|blue|green|orange|violet|gray|grey|rainbow|primary)\[([^\]]*)\]/g;
@@ -85,12 +89,13 @@
   const BAD_URL_RE = /(href|src)\s*=\s*"\s*(?:javascript|vbscript|data:text\/html)[^"]*"/gi;
   function safeUrls(html, allowHtml) { return allowHtml ? html : html.replace(BAD_URL_RE, '$1="#"'); }
   // $inline$ / $$display$$ math: pulled out before markdown (outside code spans) and
-  // rendered with KaTeX after insertion (see typeset()).
+  // rendered with KaTeX after insertion (see typeset()). :set/name: icons are pulled out too.
   function extractMath(text) {
     const math = [];
     const parts = String(text).split(/(```[\s\S]*?```|`[^`\n]*`)/);
     for (let i = 0; i < parts.length; i += 2) {
       parts[i] = parts[i]
+        .replace(/:([a-z][a-z0-9_-]*)\/([a-z0-9_-]+):/g, (m, set, name) => { math.push([set, name, "icon"]); return "@@STMATH" + (math.length - 1) + "@@"; })
         .replace(/\$\$([\s\S]+?)\$\$/g, (m, tex) => { math.push([tex, true]); return "@@STMATH" + (math.length - 1) + "@@"; })
         .replace(/(^|[^\\$])\$(?!\s)([^$\n]+?)(?<!\s)\$(?!\d)/g, (m, pre, tex) => { math.push([tex, false]); return pre + "@@STMATH" + (math.length - 1) + "@@"; });
     }
@@ -99,7 +104,8 @@
   function restoreMath(html, math) {
     if (!math.length) return html;
     return html.replace(/@@STMATH(\d+)@@/g, (m, i) => {
-      const [tex, display] = math[+i];
+      const [tex, display, kind] = math[+i];
+      if (kind === "icon") return StUI.iconHtml(tex, display);
       return '<span class="st-math" data-display="' + (display ? "1" : "0") + '" data-tex="' + esc(tex) + '">' + esc(tex) + "</span>";
     });
   }
@@ -307,6 +313,12 @@
   // ---- favicon: app icon set this run > current page icon (multipage) > default / --favicon
   const defaultIcons = Array.from(document.querySelectorAll("link[data-default-icon]")).map((l) => ({ el: l, href: l.getAttribute("href"), type: l.getAttribute("type") }));
   function iconHref(icon) {
+    // :set/name: is served by the app, in the theme's primary color (a tab has no text color)
+    const m = /^:([a-z][a-z0-9_-]*)\/([a-z0-9_-]+):$/.exec(icon);
+    if (m) {
+      const c = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim();
+      return StUI.iconUrl(m[1], m[2]) + (/^#[0-9a-f]{3,8}$/i.test(c) ? "?fill=" + encodeURIComponent(c) : "");
+    }
     // an emoji becomes an SVG; URLs and app-served files (_media/..., paths) are used as they are
     if (/^(https?:|data:|\/|_media\/)/.test(icon) || /\.(svg|png|ico|jpe?g|gif|webp)(\?.*)?$/i.test(icon)) return icon;
     return "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">' + esc(icon) + "</text></svg>");
@@ -521,7 +533,7 @@
   }
   function btnContent(el) {
     const c = [];
-    if (el.icon) c.push(h("span", { class: "btn-icon", text: el.icon }));
+    if (el.icon) c.push(icon(el.icon, "btn-icon"));
     c.push(h("span", { html: mdInline(el.label || "") }));
     return c;
   }
@@ -536,7 +548,7 @@
         head.replaceChildren();
         if (e.image) head.appendChild(h("img", { class: "card-image", src: e.image, alt: "" }));
         const t = h("div", { class: "card-titles" });
-        if (e.title) t.appendChild(h("h3", { class: "card-title" }, e.icon ? h("span", { class: "card-icon", "aria-hidden": "true", text: e.icon + " " }) : null, h("span", { html: mdInline(e.title) })));
+        if (e.title) t.appendChild(h("h3", { class: "card-title" }, e.icon ? icon(e.icon, "card-icon") : null, h("span", { html: mdInline(e.title) })));
         if (e.subtitle) t.appendChild(h("div", { class: "card-subtitle", html: mdInline(e.subtitle) }));
         if (t.childNodes.length) head.appendChild(t);
         head.hidden = !head.childNodes.length;
@@ -590,7 +602,7 @@
     },
     expander(node, el) {
       const det = h("details", { class: "expander", open: el.expanded || null, "data-testid": "st-expander" });
-      const sum = h("summary", null, el.icon ? h("span", { text: el.icon }) : null, h("span", { html: mdInline(el.label) }));
+      const sum = h("summary", null, el.icon ? icon(el.icon, "expander-icon") : null, h("span", { html: mdInline(el.label) }));
       const inner = h("div", { class: "block-vertical" });
       det.append(sum, inner);
       node.wrap.appendChild(det);
@@ -691,7 +703,7 @@
         close();
       };
       if (el.dismissible !== false) {
-        const x = h("button", { type: "button", class: "icon-btn", "aria-label": "Close", text: "\u00D7" });
+        const x = h("button", { type: "button", class: "icon-btn", "aria-label": "Close" }, icon(":material/close:"));
         x.addEventListener("click", close);
         head.appendChild(x);
         overlay.addEventListener("mousedown", (ev) => { if (ev.target === overlay) close(); });
@@ -708,20 +720,18 @@
       node.update = (e) => { head.firstChild.innerHTML = mdInline(e.title || ""); };
     },
     status(node, el) {
-      const icons = { running: null, complete: "\u2705", error: "\u274C" };
+      const icons = { running: null, complete: ":material/check_circle:", error: ":material/error:" };
       const det = h("details", { class: "expander status", open: el.expanded || null, "data-testid": "st-status-container" });
-      const icon = h("span", { class: "status-icon" });
+      const mark = h("span", { class: "status-icon" });
       const label = h("span");
-      const sum = h("summary", null, icon, label);
+      const sum = h("summary", null, mark, label);
       const inner = h("div", { class: "block-vertical" });
       det.append(sum, inner);
       node.wrap.appendChild(det);
       node.inner = inner;
       const draw = (e) => {
         label.innerHTML = mdInline(e.label || "");
-        icon.innerHTML = "";
-        if (e.state === "running" || !icons[e.state]) icon.appendChild(h("span", { class: "spinner-icon small" }));
-        else icon.textContent = icons[e.state];
+        mark.replaceChildren(e.state === "running" || !icons[e.state] ? h("span", { class: "spinner-icon small" }) : icon(icons[e.state]));
         det.dataset.state = e.state || "running";
         if (e.update) det.open = !!e.expanded;
       };
@@ -730,10 +740,10 @@
     },
     chat_message(node, el) {
       const name = el.name || "";
-      const avatar = el.avatar || (name === "user" ? "\u{1F9D1}" : name === "assistant" ? "\u{1F916}" : (name[0] || "?").toUpperCase());
+      const avatar = el.avatar || (name === "user" ? ":material/person:" : name === "assistant" ? ":material/smart_toy:" : (name[0] || "?").toUpperCase());
       const d = h("div", { class: "chat-message " + (name === "user" ? "user" : name === "assistant" ? "assistant" : ""), "data-testid": "st-chat-message" });
       const inner = h("div", { class: "block-vertical" });
-      d.append(h("div", { class: "chat-avatar", text: avatar }), inner);
+      d.append(h("div", { class: "chat-avatar" }, icon(avatar)), inner);
       node.wrap.appendChild(d);
       node.inner = inner;
     },
@@ -808,17 +818,17 @@
       try { dismissed = sessionStorage.getItem(store) === "1"; } catch (e) {}
       if (dismissed) { node.wrap.dataset.empty = "1"; return; }
       delete node.wrap.dataset.empty;
-      const icons = { success: "✅", info: "ℹ️", warning: "⚠️", error: "❌" };
+      const icons = { success: ":material/check_circle:", info: ":material/info:", warning: ":material/warning:", error: ":material/error:" };
       const d = h("div", { class: "alert alert-" + el.type + " st-banner", role: el.type === "error" || el.type === "warning" ? "alert" : "status",
-        "data-testid": "st-banner" }, h("span", { class: "alert-icon", "aria-hidden": "true", text: el.icon || icons[el.type] || "" }), mdEl(el.body));
+        "data-testid": "st-banner" }, h("span", { class: "alert-icon", "aria-hidden": "true" }, icon(el.icon || icons[el.type])), mdEl(el.body));
       if (el.dismissible) {
-        d.appendChild(h("button", { type: "button", class: "icon-btn banner-close", "aria-label": "Dismiss", title: "Dismiss", text: "×",
+        d.appendChild(h("button", { type: "button", class: "icon-btn banner-close", "aria-label": "Dismiss", title: "Dismiss",
           onclick: () => {
             try { sessionStorage.setItem(store, "1"); } catch (e) {}
             node.wrap.dataset.empty = "1";
             d.remove();
             updateSidebarVisibility();
-          } }));
+          } }, icon(":material/close:")));
       }
       node.wrap.appendChild(d);
     },
@@ -840,12 +850,12 @@
       StUI.attachMenu(btn, () => {
         const items = (el.items || []).map((label) => label === "-" ? { separator: true } : { label, value: label });
         const extra = [];
-        if (el.rerun) extra.push({ label: "Rerun", value: RERUN, icon: "⟳", hint: uiSettings().rerunShortcut ? "R" : null });
-        if (el.appearance && S.settingsAllowed !== false) extra.push({ label: "Appearance…", value: APPEARANCE, icon: "⚙" });
+        if (el.rerun) extra.push({ label: "Rerun", value: RERUN, icon: ":material/refresh:", hint: uiSettings().rerunShortcut ? "R" : null });
+        if (el.appearance && S.settingsAllowed !== false) extra.push({ label: "Appearance…", value: APPEARANCE, icon: ":material/settings:" });
         if (extra.length) { if (items.length) items.push({ separator: true }); items.push(...extra); }
         if (el.account || el.logout) { if (items.length) items.push({ separator: true }); }
-        if (el.account) items.push({ label: "Account settings", value: ACCOUNT, href: "auth/account", icon: "⚙" });
-        if (el.logout) items.push({ label: "Log out", value: LOGOUT, icon: "⎋" });
+        if (el.account) items.push({ label: "Account settings", value: ACCOUNT, href: "auth/account", icon: ":material/settings:" });
+        if (el.logout) items.push({ label: "Log out", value: LOGOUT, icon: ":material/logout:" });
         if (el.email && el.email !== el.name) items.unshift({ heading: el.email });
         return items;
       }, (it) => {
@@ -988,9 +998,8 @@
     },
 
     alert(node, el) {
-      const icons = { success: "✅", info: "ℹ️", warning: "⚠️", error: "❌" };
       const d = h("div", { class: "alert alert-" + el.type, role: "alert", "data-testid": "st-alert-" + el.type });
-      if (el.icon) d.appendChild(h("span", { class: "alert-icon", text: el.icon }));
+      if (el.icon) d.appendChild(h("span", { class: "alert-icon", "aria-hidden": "true" }, icon(el.icon)));
       d.appendChild(mdEl(el.body));
       node.wrap.appendChild(d);
     },
@@ -1028,7 +1037,7 @@
     // st.emptyState: "nothing here yet"
     empty_state(node, el) {
       node.wrap.appendChild(h("div", { class: "st-empty", role: "status", "data-testid": "st-empty-state" },
-        el.icon ? h("div", { class: "st-empty-icon", "aria-hidden": "true", text: el.icon }) : null,
+        el.icon ? h("div", { class: "st-empty-icon", "aria-hidden": "true" }, icon(el.icon)) : null,
         h("div", { class: "st-empty-title", html: mdInline(el.title || "") }),
         el.body ? mdEl(el.body, "st-empty-body") : null));
     },
@@ -1060,11 +1069,11 @@
 
     // st.feed: notifications and alerts
     feed(node, el) {
-      const icons = { success: "✅", info: "ℹ️", warning: "⚠️", error: "⛔" };
+      const icons = { success: ":material/check_circle:", info: ":material/info:", warning: ":material/warning:", error: ":material/error:" };
       const ul = h("ul", { class: "st-feed", "data-testid": "st-feed" });
       for (const it of el.items || []) {
         ul.appendChild(h("li", { class: "feed-item" + (it.type ? " feed-" + it.type : "") + (it.unread ? " unread" : "") },
-          h("span", { class: "feed-icon", "aria-hidden": "true", text: it.icon || icons[it.type] || "•" }),
+          h("span", { class: "feed-icon", "aria-hidden": "true" }, icon(it.icon || icons[it.type] || "•")),
           h("div", { class: "feed-main" },
             h("div", { class: "feed-head" },
               it.unread ? h("span", { class: "feed-dot", title: "Unread", "aria-hidden": "true" }) : null,
@@ -1133,7 +1142,7 @@
       const ol = h("ol", { class: "st-timeline", "data-testid": "st-timeline" });
       for (const it of el.items || []) {
         const li = h("li", { class: "tl-item" + (it.type ? " tl-" + it.type : "") },
-          h("span", { class: "tl-mark", "aria-hidden": "true", text: it.icon || "" }),
+          h("span", { class: "tl-mark", "aria-hidden": "true" }, icon(it.icon)),
           h("div", { class: "tl-content" },
             h("div", { class: "tl-head" }, it.title ? h("span", { class: "tl-title", html: mdInline(it.title) }) : null,
               it.time ? h("span", { class: "tl-time", text: it.time }) : null),
@@ -1214,7 +1223,7 @@
     },
 
     page_link(node, el) {
-      const a = h("a", { class: "page-link", href: /^https?:/.test(el.urlPath || "") ? el.urlPath : BASE + (el.urlPath || "") }, el.icon ? h("span", { text: el.icon }) : null, h("span", { html: mdInline(el.label) }));
+      const a = h("a", { class: "page-link", href: /^https?:/.test(el.urlPath || "") ? el.urlPath : BASE + (el.urlPath || "") }, el.icon ? icon(el.icon) : null, h("span", { html: mdInline(el.label) }));
       a.addEventListener("click", (ev) => {
         if (/^https?:/.test(el.urlPath)) return;
         ev.preventDefault(); setPage(el.urlPath, true); sendRerun({});
@@ -1509,7 +1518,7 @@
     copy_button(node, el) {
       const label = h("span", { text: el.label || "Copy" });
       const b = h("button", { type: "button", class: "st-btn secondary copy-button", title: el.help || null, "data-testid": "st-copy-button" },
-        el.icon ? h("span", { "aria-hidden": "true", text: el.icon }) : null, label);
+        el.icon ? icon(el.icon, "btn-icon") : null, label);
       const live = h("span", { class: "sr-only", "aria-live": "polite" });
       let timer = null;
       b.addEventListener("click", async () => {
@@ -1536,7 +1545,7 @@
     // st.rerunButton(): the header's ⟳, anywhere
     rerun_button(node, el) {
       const b = h("button", { type: "button", class: "st-btn secondary", title: el.help || null, "data-testid": "st-rerun-button" },
-        el.icon ? h("span", { "aria-hidden": "true", text: el.icon }) : null, h("span", { text: el.label || "Rerun" }));
+        el.icon ? icon(el.icon, "btn-icon") : null, h("span", { text: el.label || "Rerun" }));
       b.addEventListener("click", () => sendRerun({}));
       node.wrap.appendChild(h("div", { class: "widget" }, b));
     },
@@ -1545,7 +1554,7 @@
     settings_button(node, el) {
       const b = h("button", { type: "button", class: "st-btn secondary", title: el.help || null, "data-testid": "st-settings-button",
         "aria-haspopup": "dialog", "aria-expanded": "false" },
-        el.icon ? h("span", { "aria-hidden": "true", text: el.icon }) : null, h("span", { text: el.label || "Appearance" }));
+        el.icon ? icon(el.icon, "btn-icon") : null, h("span", { text: el.label || "Appearance" }));
       b.addEventListener("click", () => toggleSettings(b));
       node.wrap.appendChild(h("div", { class: "widget" }, b));
       showSettingsButton(node.wrap);
@@ -1634,7 +1643,7 @@
     chat_input(node, el) {
       const box = h("div", { class: "chat-input" + (el.disabled ? " disabled" : ""), "data-testid": "st-chat-input" });
       const ta = h("textarea", { placeholder: el.placeholder || "", rows: 1, maxlength: el.maxChars > 0 ? el.maxChars : null, "aria-label": el.placeholder || "Chat input" });
-      const btn = h("button", { type: "button", title: "Send", text: "➤", "aria-label": "Send" });
+      const btn = h("button", { type: "button", title: "Send", "aria-label": "Send" }, icon(":material/send:"));
       const submit = () => {
         const v = ta.value.trim();
         if (!v) return;
@@ -1668,7 +1677,7 @@
     },
 
     badge(node, el) {
-      node.wrap.appendChild(h("span", { class: "badge badge-" + (el.color || "blue"), "data-testid": "st-badge" }, el.icon ? h("span", { text: el.icon }) : null, h("span", { html: mdInline(el.label) })));
+      node.wrap.appendChild(h("span", { class: "badge badge-" + (el.color || "blue"), "data-testid": "st-badge" }, el.icon ? icon(el.icon) : null, h("span", { html: mdInline(el.label) })));
     },
 
     component_html(node, el) {
@@ -1811,7 +1820,10 @@
     box.appendChild(row);
     let value = el.multi ? (el.value || []).slice() : el.value;
     const btns = (el.options || []).map((o, i) => {
-      const b = h("button", { type: "button", class: "choice", disabled: el.disabled || null, "data-index": String(i), "aria-label": el.feedbackType ? el.feedbackType + " " + (i + 1) : o, text: o });
+      // options may carry :set/name: icons ("':material/home: Home'"); feedback options are icons only
+      const plain = String(o).replace(/:[a-z][a-z0-9_-]*\/[a-z0-9_-]+:/g, "").trim();
+      const b = h("button", { type: "button", class: "choice", disabled: el.disabled || null, "data-index": String(i),
+        "aria-label": el.feedbackType ? el.feedbackType + " " + (i + 1) : plain !== o ? plain || o : null }, iconText(o));
       b.addEventListener("click", () => {
         if (el.multi) {
           value = value.includes(i) ? value.filter((v) => v !== i) : value.concat([i]).sort((a, b) => a - b);
@@ -2327,7 +2339,7 @@
   }
   function navLink(p, current, cls, testid) {
     const a = h("a", { href: BASE + p.urlPath, class: (cls || "") + (p.urlPath === current ? " active" : ""), "data-testid": testid,
-      "aria-current": p.urlPath === current ? "page" : null }, p.icon ? h("span", { text: p.icon, "aria-hidden": "true" }) : null, h("span", { text: p.title }),
+      "aria-current": p.urlPath === current ? "page" : null }, p.icon ? icon(p.icon, "nav-icon") : null, h("span", { text: p.title }),
       p.badge ? h("span", { class: "nav-badge", text: p.badge }) : null);
     a.addEventListener("click", (ev) => {
       if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button === 1) return; // open in a new tab
@@ -2424,8 +2436,8 @@
   });
 
   function showToast(body, icon) {
-    const t = h("div", { class: "toast", role: "status", "data-testid": "st-toast" }, icon ? h("span", { text: icon }) : null, mdEl(body));
-    const x = h("button", { type: "button", text: "×", "aria-label": "Close" });
+    const t = h("div", { class: "toast", role: "status", "data-testid": "st-toast" }, icon ? StUI.icon(icon, "toast-icon") : null, mdEl(body));
+    const x = h("button", { type: "button", "aria-label": "Close" }, StUI.icon(":material/close:"));
     x.addEventListener("click", () => t.remove());
     t.appendChild(x);
     $("#stToasts").appendChild(t);
@@ -2473,8 +2485,8 @@
   // ⋮: the header controls the app put in a menu ([ui] rerunButton / settingsButton = "menu")
   StUI.attachMenu($("#stAppMenu"), () => {
     const u = uiSettings(), items = [];
-    if (u.rerunButton === "menu") items.push({ label: "Rerun", value: "rerun", icon: "⟳", hint: u.rerunShortcut ? "R" : null });
-    if (u.settingsButton === "menu" && S.settingsAllowed) items.push({ label: "Appearance…", value: "settings", icon: "⚙" });
+    if (u.rerunButton === "menu") items.push({ label: "Rerun", value: "rerun", icon: ":material/refresh:", hint: u.rerunShortcut ? "R" : null });
+    if (u.settingsButton === "menu" && S.settingsAllowed) items.push({ label: "Appearance…", value: "settings", icon: ":material/settings:" });
     return items;
   }, (it) => { if (it.value === "rerun") sendRerun({}); else openSettings($("#stAppMenu")); }, { label: "App menu", alignRight: true });
   $("#stSidebarClose").addEventListener("click", () => document.getElementById("stApp").classList.add("sidebar-collapsed"));

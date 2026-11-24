@@ -101,7 +101,7 @@ void taskDialog(St st, Store s, GTask t, string sessionKey)
 		// warn right away when the dates clash with what it depends on
 		foreach (x; others)
 			if (deps.canFind(option(x)) && when.start != Date.init && when.start <= x.endDate)
-				d.warning("Starts before “" ~ escapeMarkdown(x.name) ~ "” ends (" ~ x.end ~ ").", icon: "⚠️");
+				d.warning("Starts before “" ~ escapeMarkdown(x.name) ~ "” ends (" ~ x.end ~ ").", icon: ":material/warning:");
 		auto b = d.columns([1.0, 1, 2]);
 		if (b[0].button(isNew ? "Add" : "Save", type: "primary", key: "save" ~ k))
 		{

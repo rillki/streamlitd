@@ -1,6 +1,8 @@
 # Third-party assets
 
-Vendored into `assets/vendor/`, embedded into every streamlitd binary:
+Vendored into `assets/vendor/` and embedded into streamlitd binaries. Plotly, Leaflet and Swagger UI
+are embedded only in apps built with their dub versions (`StreamlitdPlotly`, `StreamlitdMaps`,
+`StreamlitdApiDocs`; see docs/configuration.md):
 
 | Library | Version | License |
 |---|---|---|
@@ -8,8 +10,9 @@ Vendored into `assets/vendor/`, embedded into every streamlitd binary:
 | vega | 5.30.0 | BSD-3-Clause (`vega-LICENSE`) |
 | vega-lite | 5.21.0 | BSD-3-Clause (`vega-lite-LICENSE`) |
 | vega-embed | 6.26.0 | BSD-3-Clause (`vega-embed-LICENSE`) |
-| plotly.js (dist-min) | 2.35.2 | MIT (`plotly-LICENSE`) |
+| plotly.js (dist-min) | 2.35.2 | MIT (`plotly-LICENSE`); only with `StreamlitdPlotly` |
 | KaTeX | 0.16.11 | MIT (`../katex/LICENSE`) |
-| Leaflet | 1.9.4 | BSD-2-Clause (`../leaflet/LICENSE`) |
+| Leaflet | 1.9.4 | BSD-2-Clause (`../leaflet/LICENSE`); only with `StreamlitdMaps` |
 | highlight.js | 11.10.0 | BSD-3-Clause (`../hljs/LICENSE`) |
-| swagger-ui-dist (`swagger-ui-bundle.js`, `swagger-ui.css`) | 5.17.14 | Apache-2.0 (`swagger-ui-LICENSE`, `swagger-ui-NOTICE`); only in builds with the API docs compiled in (see docs/api-endpoints.md) |
+| swagger-ui-dist (`swagger-ui-bundle.js`, `swagger-ui.css`) | 5.17.14 | Apache-2.0 (`swagger-ui-LICENSE`, `swagger-ui-NOTICE`); only with `StreamlitdApiDocs` (see docs/api-endpoints.md) |
+| Material Symbols, Rounded, weight 400 (`assets/icons/material/`, from `@material-symbols/svg-400`) | 0.49.0 | Apache-2.0 (`../../icons/material/LICENSE`); only the icons an app uses are embedded (docs/icons.md) |

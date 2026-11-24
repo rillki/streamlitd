@@ -8,6 +8,17 @@ import std.datetime : Date;
 import streamlitd;
 import todo.store;
 
+/// The icons a list can have (pills on the lists page).
+static immutable string[] listIcons = [":material/inbox:", ":material/work:", ":material/home:",
+	":material/shopping_cart:", ":material/school:", ":material/favorite:", ":material/flag:", ":material/star:"];
+
+/// A list's icon inside Markdown: an icon name as it is, anything else (older data) escaped.
+string iconMarkdown(string listIcon)
+{
+	import std.algorithm : canFind;
+	return listIcons.canFind(listIcon) ? listIcon : escapeMarkdown(listIcon);
+}
+
 /// "today", "tomorrow", "in 3 days", "yesterday", "Dec 4".
 string dueText(Date d, Date t)
 {
@@ -26,7 +37,7 @@ string metaLine(Task t, Date today)
 	string[] parts;
 	if (t.due.length)
 	{
-		auto s = "🗓️ " ~ dueText(t.dueDate, today);
+		auto s = ":material/calendar_month: " ~ dueText(t.dueDate, today);
 		parts ~= t.overdue(today) ? ":red[" ~ s ~ "]" : s;
 	}
 	if (t.priority == "high")

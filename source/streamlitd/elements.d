@@ -73,7 +73,7 @@ struct FeedItem
 	string time;      /// as given, e.g. "09:12" or "2 h ago"
 	string type;      /// severity colour: null, "info", "success", "warning" or "error"
 	bool unread;      /// shows a dot and a bold title
-	string icon;      /// an emoji, or null for the severity's icon
+	string icon;      /// an icon (`":material/star:"`) or emoji; null: the severity's icon
 	string[] badges;  /// small labels, e.g. ["ACME", "14 days overdue"]
 }
 
@@ -83,7 +83,7 @@ struct TimelineItem
 	string title;
 	string time;   /// shown next to the title, as given (e.g. "2026-11-12 09:30", "2 h ago")
 	string body;   /// Markdown
-	string icon;   /// an emoji or character in the marker (default: a dot)
+	string icon;   /// an icon (`":material/star:"`), emoji or character in the marker (default: a dot)
 	string type;   /// marker color: null (primary), "info", "success", "warning" or "error"
 }
 
@@ -147,7 +147,7 @@ mixin template Elements()
 	void linkButton(string label, string url, string help = null, string type = "secondary", string icon = null,
 		bool disabled = false, bool useContainerWidth = false)
 	{
-		emit(jo("kind", "link_button", "label", label, "url", url, "help", help, "type", type, "icon", icon,
+		emit(jo("kind", "link_button", "label", label, "url", url, "help", help, "type", type, "icon", iconSrc(icon),
 			"disabled", disabled, "fullWidth", useContainerWidth));
 	}
 
@@ -155,7 +155,7 @@ mixin template Elements()
 	/// Inside Markdown text, write `:blue-badge[label]`.
 	void badge(string label, string icon = null, string color = "blue")
 	{
-		emit(jo("kind", "badge", "label", label, "icon", icon, "color", color));
+		emit(jo("kind", "badge", "label", label, "icon", iconSrc(icon), "color", color));
 	}
 
 	/// `st.divider`
@@ -163,7 +163,7 @@ mixin template Elements()
 
 	private void alert(string type, string body_, string icon)
 	{
-		emit(jo("kind", "alert", "type", type, "body", body_, "icon", icon));
+		emit(jo("kind", "alert", "type", type, "body", body_, "icon", iconSrc(icon)));
 	}
 
 	/// `st.success`
@@ -185,7 +185,7 @@ mixin template Elements()
 		if (type != "info" && type != "success" && type != "warning" && type != "error")
 			throw new StreamlitAPIException(`banner() type must be "info", "success", "warning" or "error", not "` ~ type ~ `"`);
 		auto b = new St(sess, [cast(int) RootContainer.banner]);
-		b.emit(jo("kind", "banner", "type", type, "body", body_, "dismissible", dismissible, "icon", icon,
+		b.emit(jo("kind", "banner", "type", type, "body", body_, "dismissible", dismissible, "icon", iconSrc(icon),
 			"key", key.length ? "k:" ~ key : hashHex(type ~ "\x01" ~ body_)));
 	}
 
@@ -253,24 +253,24 @@ mixin template Elements()
 		{
 			if (it.type.length && it.type != "info" && it.type != "success" && it.type != "warning" && it.type != "error")
 				throw new StreamlitAPIException(`timeline() item type must be "info", "success", "warning" or "error"`);
-			a ~= jo("title", it.title, "time", it.time, "body", it.body, "icon", it.icon, "type", it.type);
+			a ~= jo("title", it.title, "time", it.time, "body", it.body, "icon", iconSrc(it.icon), "type", it.type);
 		}
 		emit(jo("kind", "timeline", "items", a));
 	}
 
-	/// A button that reruns the whole app, like ⟳ in the header (streamlitd only). Place it anywhere,
+	/// A button that reruns the whole app, like the rerun button in the header (streamlitd only). Place it anywhere,
 	/// e.g. `st.sidebar.rerunButton()` with `[ui] rerunButton = "hidden"`.
-	void rerunButton(string label = "Rerun", string icon = "⟳", string help = null)
+	void rerunButton(string label = "Rerun", string icon = ":material/refresh:", string help = null)
 	{
-		emit(jo("kind", "rerun_button", "label", label, "icon", icon, "help", help));
+		emit(jo("kind", "rerun_button", "label", label, "icon", iconSrc(icon), "help", help));
 	}
 
 	/// A button that opens the viewer's appearance panel (mode, design style, color scheme) next to
-	/// it, like ⚙ in the header (streamlitd only). It shows nothing while the app does not let
+	/// it, like the gear button in the header (streamlitd only). It shows nothing while the app does not let
 	/// viewers change the appearance (`[theme] allowSwitch = false`).
-	void settingsButton(string label = "Appearance", string icon = "⚙", string help = null)
+	void settingsButton(string label = "Appearance", string icon = ":material/settings:", string help = null)
 	{
-		emit(jo("kind", "settings_button", "label", label, "icon", icon, "help", help));
+		emit(jo("kind", "settings_button", "label", label, "icon", iconSrc(icon), "help", help));
 	}
 
 	/// `st.exception`
@@ -323,9 +323,9 @@ mixin template Elements()
 
 	/// A placeholder for "nothing here yet" (streamlitd only): an icon, a title and a Markdown body,
 	/// e.g. when a filter matches no rows.
-	void emptyState(string title, string body_ = null, string icon = "🗂️")
+	void emptyState(string title, string body_ = null, string icon = ":material/inbox:")
 	{
-		emit(jo("kind", "empty_state", "title", title, "body", body_, "icon", icon));
+		emit(jo("kind", "empty_state", "title", title, "body", body_, "icon", iconSrc(icon)));
 	}
 
 	/// A legend for charts and colour-coded tables (streamlitd only).
@@ -366,7 +366,7 @@ mixin template Elements()
 			if (it.type.length && it.type != "info" && it.type != "success" && it.type != "warning" && it.type != "error")
 				throw new StreamlitAPIException(`feed() item type must be "info", "success", "warning" or "error"`);
 			a.appendArrayElement(jo("title", it.title, "body", it.body, "time", it.time, "type", it.type, "unread", it.unread,
-				"icon", it.icon, "badges", it.badges));
+				"icon", iconSrc(it.icon), "badges", it.badges));
 		}
 		emit(jo("kind", "feed", "items", a));
 	}

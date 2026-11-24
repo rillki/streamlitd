@@ -298,11 +298,11 @@ final class St
 		sess.checkInterrupt();
 	}
 
-	/// Configure the page (`st.set_page_config`). `icon` is the browser-tab favicon: an emoji, an
-	/// http(s)/data URL, or a local image file. `colorScheme` (alias `theme`) and `design`
+	/// Configure the page (`st.set_page_config`). `icon` is the browser-tab favicon: an icon
+	/// (`":material/home:"`, see docs/icons.md), an emoji, an http(s)/data URL, or a local image file. `colorScheme` (alias `theme`) and `design`
 	/// select the color scheme and design style (see `colorSchemeNames`, `designNames`);
 	/// `allowThemeSwitch: false` hides the viewer's appearance menu. `rerunButton` and
-	/// `settingsButton` ("header", "menu" or "hidden") move the header's ⟳ and ⚙ (default: `[ui]`
+	/// `settingsButton` ("header", "menu" or "hidden") move the header's rerun and appearance buttons (default: `[ui]`
 	/// in config.toml); they apply until changed.
 	void setPageConfig(string title = null, string icon = null, Layout layout = Layout.centered,
 		string initialSidebarState = "auto", string theme = null, bool allowThemeSwitch = true,
@@ -311,7 +311,7 @@ final class St
 		foreach (v; [rerunButton, settingsButton])
 			if (v !is null && v != "header" && v != "menu" && v != "hidden")
 				throw new StreamlitAPIException(`setPageConfig(): rerunButton and settingsButton must be "header", "menu" or "hidden", not "` ~ v ~ `"`);
-		sess.send(jo("type", "page_config", "title", title, "icon", faviconSrc(icon),
+		sess.send(jo("type", "page_config", "title", title, "icon", iconSrc(icon),
 			"layout", layout == Layout.wide ? "wide" : "centered", "sidebarState", initialSidebarState,
 			"rerunButton", rerunButton, "settingsButton", settingsButton));
 		if (theme !is null || colorScheme !is null || design !is null || !allowThemeSwitch)
@@ -367,7 +367,7 @@ final class St
 	void toast(string body_, string icon = null)
 	{
 		sess.checkInterrupt();
-		sess.send(jo("type", "toast", "body", body_, "icon", icon));
+		sess.send(jo("type", "toast", "body", body_, "icon", iconSrc(icon)));
 	}
 
 	/// Celebrate (`st.balloons`).

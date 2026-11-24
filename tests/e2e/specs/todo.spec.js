@@ -27,7 +27,10 @@ test("sign up, then the starter lists with badges", async ({ page }) => {
   await expect(nav.getByRole("link", { name: /Today/ }).locator(".nav-badge")).toHaveText("4");
   await expect(nav.getByRole("link", { name: /Work/ }).locator(".nav-badge")).toHaveText("4");
   // overdue in red, priority and tags as badges
-  await expect(page.getByText("🗓️ yesterday")).toHaveClass(/st-color-red/);
+  // overdue: red, with the calendar icon
+  const overdue = page.locator(".st-color-red", { hasText: "yesterday" });
+  await expect(overdue).toHaveCount(1);
+  await expect(overdue.locator('.sd-icon[data-icon="material/calendar_month"]')).toHaveCount(1);
   await expect(page.locator(".badge", { hasText: "#reports" }).first()).toBeVisible();
 });
 
@@ -40,7 +43,7 @@ test("quick add with #tags, !priority and ^due; tick it off", async ({ page }) =
   await expect(input).toHaveValue(""); // the form clears itself
   await expect(input).toBeFocused(); // and typing can go on
   await expect(page.locator(".badge", { hasText: "#docs" })).toBeVisible();
-  await expect(page.getByText("🗓️ tomorrow").first()).toBeVisible();
+  await expect(page.locator(".markdown", { hasText: "tomorrow" }).locator('.sd-icon[data-icon="material/calendar_month"]').first()).toBeVisible();
   await rerun(page, () => page.getByText("Write release notes", { exact: true }).click());
   await expect(task(page, "Write release notes")).toHaveCount(0); // "Open" hides done tasks
   await rerun(page, () => page.getByRole("radiogroup", { name: "Show" }).getByRole("button", { name: "Done" }).click());
@@ -135,7 +138,7 @@ test("the table's built-in CSV button neutralises formulas", async ({ page }) =>
   }
   await rerun(page, () => page.getByText("Select several").click());
   const dl = page.waitForEvent("download");
-  await page.getByTestId("st-dataframe").getByRole("button", { name: "⬇ CSV" }).click();
+  await page.getByTestId("st-dataframe").getByRole("button", { name: "CSV" }).click();
   const text = require("fs").readFileSync(await (await dl).path(), "utf8");
   expect(text).toContain("'=1+1");
   expect(text).toMatch(/(^|,)-3(,|$)/m);

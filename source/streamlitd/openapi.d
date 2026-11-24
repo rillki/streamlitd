@@ -5,8 +5,9 @@
 /// time. Plain handlers (`r.get(...)`) appear with their method and path only.
 ///
 /// Serving is switched on at runtime with `[api] docs = true`, `STREAMLITD_API_DOCS=true` or
-/// `--api-docs` (off by default). Building with the dub version `StreamlitdNoApiDocs` removes the
-/// generator and the embedded Swagger UI from the binary. See docs/api-endpoints.md.
+/// `--api-docs` (off by default). The generator and the embedded Swagger UI are built in only with
+/// the dub version `StreamlitdApiDocs` (`"versions": ["StreamlitdApiDocs"]` in the app's dub.json),
+/// so apps without API docs don't carry them. See docs/api-endpoints.md.
 module streamlitd.openapi;
 
 import vibe.data.json;
@@ -16,11 +17,11 @@ import vibe.web.rest : RestInterfaceSettings, registerRestInterface;
 
 import streamlitd.config : ApiDocsOptions;
 
-/// True unless the app was built with the dub version `StreamlitdNoApiDocs`.
-version (StreamlitdNoApiDocs)
-	enum apiDocsCompiledIn = false;
-else
+/// True if the app was built with the dub version `StreamlitdApiDocs`.
+version (StreamlitdApiDocs)
 	enum apiDocsCompiledIn = true;
+else
+	enum apiDocsCompiledIn = false;
 
 /// Summary and description of an API method in the OpenAPI document (`@apiDoc("List todos")`).
 struct ApiDoc
@@ -40,8 +41,7 @@ ApiDoc apiDoc(string summary, string description = null) @safe pure nothrow
 URLRouter registerApi(TImpl)(URLRouter router, TImpl impl, RestInterfaceSettings settings = null)
 {
 	router.registerRestInterface(impl, settings);
-	version (StreamlitdNoApiDocs) {}
-	else
+	version (StreamlitdApiDocs)
 		describeInterface!TImpl(settings, g_registry);
 	return router;
 }
@@ -53,7 +53,6 @@ struct AppRoute
 	string pattern;
 }
 
-version (StreamlitdNoApiDocs) {} else version = StreamlitdApiDocs;
 version (StreamlitdApiDocs):
 
 import std.algorithm : canFind, startsWith, endsWith;

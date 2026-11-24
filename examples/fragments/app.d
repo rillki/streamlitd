@@ -10,7 +10,7 @@ shared int g_events;
 
 void app(St st)
 {
-	st.setPageConfig(title: "Fragments", icon: "🧩");
+	st.setPageConfig(title: "Fragments", icon: icon!":material/extension:");
 	st.title("Fragments & dialogs");
 	st.session["fullRuns"] = st.session.get!int("fullRuns") + 1;
 	st.text("full runs: " ~ st.session.get!int("fullRuns").to!string);
@@ -85,8 +85,8 @@ void app(St st)
 	auto thumbs = st.feedback("thumbs");
 	st.text(format("size=%s days=%s view=%s rating=%d thumbs=%d", size is null ? "-" : size, days, view, rating, thumbs));
 	auto row = st.columns(2);
-	row[0].linkButton("D language", "https://dlang.org", icon: "🔗");
-	row[1].badge("Beta", icon: "✨", color: "violet");
+	row[0].linkButton("D language", "https://dlang.org", icon: ":material/open_in_new:");
+	row[1].badge("Beta", icon: icon!":material/celebration:", color: "violet");
 }
 
 mixin StreamlitMain!app;

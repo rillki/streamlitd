@@ -51,8 +51,8 @@ void admin(St st)
 void app(St st)
 {
     auto page = st.navigation([
-        Page(&home, "Home", "🏠"),
-        Page(&admin, "Admin", "🛡️", roles: ["admin"]),   // only admins see and open it
+        Page(&home, "Home", ":material/home:"),
+        Page(&admin, "Admin", ":material/admin_panel_settings:", roles: ["admin"]),   // only admins see and open it
     ], position: "top");
     st.userMenu(); // picture or initials, "Account settings", "Log out"
     page.run(st);

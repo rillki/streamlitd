@@ -32,7 +32,7 @@ mixin template LayoutElements()
 	St card(string title = null, string subtitle = null, string image = null, string icon = null, string key = null,
 		string link = null)
 	{
-		return emitBlock("card", jo("title", title, "subtitle", subtitle, "image", image, "icon", icon, "key", key,
+		return emitBlock("card", jo("title", title, "subtitle", subtitle, "image", image, "icon", iconSrc(icon), "key", key,
 			"link", link));
 	}
 
@@ -74,7 +74,7 @@ mixin template LayoutElements()
 	/// `st.expander`
 	St expander(string label, bool expanded = false, string icon = null)
 	{
-		return emitBlock("expander", jo("label", label, "expanded", expanded, "icon", icon));
+		return emitBlock("expander", jo("label", label, "expanded", expanded, "icon", iconSrc(icon)));
 	}
 
 	/// `st.expander` with a body.
@@ -134,7 +134,7 @@ mixin template LayoutElements()
 	/// `st.chat_message` — a chat bubble container. `name` "user"/"assistant" pick default avatars.
 	St chatMessage(string name, string avatar = null)
 	{
-		return emitBlock("chat_message", jo("name", name, "avatar", avatar));
+		return emitBlock("chat_message", jo("name", name, "avatar", iconSrc(avatar)));
 	}
 
 	/// `st.chat_message` with a body.

@@ -191,7 +191,8 @@ final class Store
 		import core.time : days;
 		auto t = today;
 		Board b;
-		b.lists = [TaskList("inbox", "Inbox", "📥"), TaskList("work", "Work", "💼"), TaskList("home", "Home", "🏠")];
+		b.lists = [TaskList("inbox", "Inbox", ":material/inbox:"), TaskList("work", "Work", ":material/work:"),
+			TaskList("home", "Home", ":material/home:")];
 		Task mk(string list, string title, int dueIn, string prio, string[] tags, bool done = false)
 		{
 			auto x = Task(b.nextId++, list, title, null, dueIn == int.min ? null : (t + dueIn.days).toISOExtString, prio, tags, done);

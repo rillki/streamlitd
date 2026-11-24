@@ -53,7 +53,7 @@ void alertsPage(St st)
 			type: "primary"))
 		{
 			m.acknowledge(who);
-			st.toast("Acknowledged " ~ open.to!string ~ " alerts", "✅");
+			st.toast("Acknowledged " ~ open.to!string ~ " alerts", ":material/check_circle:");
 			st.rerun("fragment"); // draw the list again, without them
 		}
 		auto show = c[1].segmentedControl("Show", ["Open", "All"], 0, key: "alert-filter", required: true,
@@ -61,7 +61,7 @@ void alertsPage(St st)
 		auto list = show == "Open" ? all.filter!(a => !a.acked).array : all;
 		if (!list.length)
 		{
-			f.emptyState("All quiet", show == "Open" ? "No open alerts." : "Nothing has fired yet.", "🌙");
+			f.emptyState("All quiet", show == "Open" ? "No open alerts." : "Nothing has fired yet.", icon!":material/bedtime:");
 			return;
 		}
 		auto page = list.length > 8 ? f.pagination(list.length, 8, key: "alert-page") : 1;

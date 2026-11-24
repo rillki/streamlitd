@@ -235,6 +235,9 @@ StreamlitD.registerElement("rating", {
 | `theme` | `{ mode, scheme, design, token(name) }`, e.g. `api.theme.token("--primary")` |
 | `onTheme(fn)` | called after the scheme, mode or design changes (CSS variables update by themselves; this is for canvas drawing) |
 
+`StreamlitD.icon(spec)` returns an element for an [icon](icons.md) (`":material/star:"`, an image
+URL or an emoji; null for none), drawn in the text color like streamlitd's own icons.
+
 Without `update`, the element is drawn again from scratch when its value or props change.
 
 The container gets `data-testid="st-custom-<name>"` (and `data-label` for widgets), which is handy

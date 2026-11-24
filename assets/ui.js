@@ -28,6 +28,44 @@ window.StUI = (function () {
   let uidN = 0;
   const uid = (p) => (p || "st-ui") + "-" + (++uidN);
 
+  // ------------------------------------------------------------------ icons
+  // ":material/home:" (served by the app as SVG, drawn in the text color with a CSS mask), an
+  // image file or URL (drawn as is), or an emoji / character (text).
+  const ICON_RE = /^:([a-z][a-z0-9_-]*)\/([a-z0-9_-]+):$/;
+  const ICON_IN_TEXT_RE = /:([a-z][a-z0-9_-]*)\/([a-z0-9_-]+):/g;
+  const IMG_RE = /^(https?:|data:image\/|\/|_media\/)|\.(svg|png|ico|jpe?g|gif|webp)(\?.*)?$/i;
+  const iconUrl = (set, name) => new URL("_stcore/icon/" + set + "/" + name + ".svg", document.baseURI).href;
+  function icon(spec, cls) {
+    if (!spec) return null;
+    const m = ICON_RE.exec(spec);
+    if (m) {
+      const s = h("span", { class: "sd-icon" + (cls ? " " + cls : ""), "aria-hidden": "true", "data-icon": m[1] + "/" + m[2] });
+      s.style.setProperty("--sd-icon", 'url("' + iconUrl(m[1], m[2]) + '")');
+      return s;
+    }
+    if (IMG_RE.test(spec)) return h("img", { class: "sd-icon-img" + (cls ? " " + cls : ""), src: spec, alt: "", "aria-hidden": "true" });
+    return h("span", { class: "sd-icon-text" + (cls ? " " + cls : ""), "aria-hidden": "true", text: spec });
+  }
+  /** Icon markup for HTML strings (Markdown): `:set/name:` only. */
+  function iconHtml(set, name) {
+    return '<span class="sd-icon" aria-hidden="true" data-icon="' + set + "/" + name + '" style="--sd-icon:url(&quot;' + iconUrl(set, name) + '&quot;)"></span>';
+  }
+  /** Plain text with `:set/name:` icons in it, as nodes (labels that are not Markdown). */
+  function iconText(text) {
+    text = text === null || text === undefined ? "" : String(text);
+    if (text.indexOf(":") < 0) return [text];
+    const out = [];
+    let last = 0;
+    text.replace(ICON_IN_TEXT_RE, (m, set, name, at) => {
+      if (at > last) out.push(text.slice(last, at));
+      out.push(icon(m));
+      last = at + m.length;
+      return m;
+    });
+    if (last < text.length) out.push(text.slice(last));
+    return out;
+  }
+
   // ------------------------------------------------------------------ popups
   const stack = []; // open popups, innermost last
   function portal() {
@@ -142,7 +180,7 @@ window.StUI = (function () {
         role: "menuitem", tabindex: "-1", href: it.href || null,
         "aria-disabled": it.disabled ? "true" : null, "aria-current": it.current ? "page" : null,
       },
-      it.icon ? h("span", { class: "st-menu-icon", "aria-hidden": "true", text: it.icon }) : null,
+      it.icon ? h("span", { class: "st-menu-icon", "aria-hidden": "true" }, icon(it.icon)) : null,
       h("span", { class: "st-option-text" }, h("span", { class: "st-option-label", text: it.label }),
         it.hint ? h("span", { class: "st-option-hint", text: it.hint }) : null));
       o.addEventListener("click", (ev) => {
@@ -651,7 +689,7 @@ window.StUI = (function () {
     const input = h("input", { class: "st-input st-date-input" + (range ? " st-date-range" : ""), id: o.id || null, type: "text", inputmode: "numeric",
       placeholder: range ? "YYYY-MM-DD – YYYY-MM-DD" : "YYYY-MM-DD",
       autocomplete: "off", disabled: o.disabled || null, "aria-haspopup": "dialog", "aria-expanded": "false" });
-    const btn = h("button", { type: "button", class: "st-picker-btn", "aria-label": "Open calendar", title: "Open calendar", disabled: o.disabled || null, text: "📅" });
+    const btn = h("button", { type: "button", class: "st-picker-btn", "aria-label": "Open calendar", title: "Open calendar", disabled: o.disabled || null }, icon(":material/calendar_month:"));
     const el = h("div", { class: "st-picker st-date" + (o.disabled ? " disabled" : "") }, input, btn);
     let popup = null, view = null, focus = null;
     const inRange = (d) => (!minD || d >= minD) && (!maxD || d <= maxD);
@@ -794,7 +832,7 @@ window.StUI = (function () {
       autocomplete: "off", role: "combobox", "aria-expanded": "false", "aria-autocomplete": "list", disabled: o.disabled || null });
     const listId = uid("st-lb");
     input.setAttribute("aria-controls", listId);
-    const btn = h("button", { type: "button", class: "st-picker-btn", "aria-label": "Choose time", title: "Choose time", disabled: o.disabled || null, text: "🕒" });
+    const btn = h("button", { type: "button", class: "st-picker-btn", "aria-label": "Choose time", title: "Choose time", disabled: o.disabled || null }, icon(":material/schedule:"));
     const el = h("div", { class: "st-picker st-time" + (o.disabled ? " disabled" : "") }, input, btn);
     const all = [];
     for (let s = 0; s < 86400; s += step) all.push(pad(Math.floor(s / 3600)) + ":" + pad(Math.floor((s % 3600) / 60)));
@@ -935,5 +973,5 @@ window.StUI = (function () {
     };
   }
 
-  return { h, openPopup, closeAll, inPopup, menu, attachMenu, combobox, multiCombobox, tagsInput, treeSelect, datePicker, timePicker, colorPicker };
+  return { h, icon, iconText, iconHtml, iconUrl, openPopup, closeAll, inPopup, menu, attachMenu, combobox, multiCombobox, tagsInput, treeSelect, datePicker, timePicker, colorPicker };
 })();

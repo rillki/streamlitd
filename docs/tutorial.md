@@ -47,7 +47,7 @@ import streamlitd;
 
 void app(St st)
 {
-    st.title("📈 Sales dashboard");
+    st.title("Sales dashboard");
     st.caption("A streamlitd tutorial app. Every interaction reruns this function from the top.");
 }
 
@@ -116,7 +116,7 @@ that column. Use `st.columns([2.0, 1, 1])` for relative widths.
 
 <!-- no-compile -->
 ```d
-    auto tabs = st.tabs(["📊 Charts", "🗂 Data"]);
+    auto tabs = st.tabs([":material/bar_chart: Charts", ":material/table: Data"]);
     with (tabs[0])
     {
         auto c = columns(2);
@@ -140,7 +140,7 @@ that column. Use `st.columns([2.0, 1, 1])` for relative widths.
 
 `with (container) { ... }` is D's counterpart of Python's `with st.sidebar:`. Inside the block,
 `dataframe(...)` means `tabs[1].dataframe(...)`. The table is sortable and searchable, and
-has its own CSV export.
+has its own CSV export. `:material/bar_chart:` in a label is an [icon](icons.md), as in Streamlit.
 
 - `columnConfig` shows the dates as `DD.MM.YYYY` and the revenue as `$1,234.50`, and gives
   the columns labels. The values stay numbers and dates, so sorting still works on them (see
@@ -161,7 +161,7 @@ has its own CSV export.
 
     // ...
 
-    with (st.expander("➕ Add a sale"))
+    with (st.expander("Add a sale", icon: ":material/add:"))
     {
         auto f = form("add_sale", clearOnSubmit: true);
         auto day = f.dateInput("Date", Date(2024, 3, 31));
@@ -174,7 +174,7 @@ has its own CSV export.
             auto added = st.session.get!(Json[][])("added");
             added ~= [Json(day.toISOExtString), Json(region), Json(prod), Json(cast(long) units), Json(units * price)];
             st.session["added"] = added;
-            st.toast(format("Added %d × %s", units, prod), icon: "✅");
+            st.toast(format("Added %d × %s", units, prod), icon: ":material/check_circle:");
             st.rerun();
         }
     }
@@ -211,7 +211,7 @@ fast.
 
 <!-- no-compile -->
 ```d
-    st.setPageConfig(title: "Sales dashboard", icon: "📈", layout: Layout.wide);
+    st.setPageConfig(title: "Sales dashboard", icon: ":material/monitoring:", layout: Layout.wide);
     auto design = st.sidebar.selectbox("Design style", designNames(), key: "design");
     auto scheme = st.sidebar.selectbox("Color scheme", colorSchemeNames(), key: "scheme");
     st.setTheme(scheme: scheme, design: design);
@@ -220,7 +220,7 @@ fast.
 `setPageConfig` sets the browser tab title, the favicon and the wide layout. `setTheme`
 picks one of the [8 design styles](theming.md) (the UI's shape: terminal, retro, win95, XP,
 brutalist, material, glass, or the default) and one of the 8 color schemes, independently.
-Viewers can also choose design, scheme and light/dark mode from the ⚙ menu in the top-right corner.
+Viewers can also choose design, scheme and light/dark mode from the gear button in the top-right corner.
 
 ![XP design with the finance color scheme, dark mode](images/tutorial-dark.png)
 
@@ -244,13 +244,13 @@ DataFrame loadSales(string path)
 void app(St st)
 {
 	// --- Step 8: page config, design style and color scheme--------------------------------------
-	st.setPageConfig(title: "Sales dashboard", icon: "📈", layout: Layout.wide);
+	st.setPageConfig(title: "Sales dashboard", icon: ":material/monitoring:", layout: Layout.wide);
 	auto design = st.sidebar.selectbox("Design style", designNames(), key: "design");
 	auto scheme = st.sidebar.selectbox("Color scheme", colorSchemeNames(), key: "scheme");
 	st.setTheme(scheme: scheme, design: design);
 
 	// --- Step 1: text ------------------------------------------------------------------
-	st.title("📈 Sales dashboard");
+	st.title("Sales dashboard");
 	st.caption("A streamlitd tutorial app. Every interaction reruns this function from the top.");
 
 	// --- Step 2 + 6: cached CSV plus rows added through the form (kept in session state) --
@@ -274,7 +274,7 @@ void app(St st)
 	m[2].metric("Orders", cast(long) view.length);
 
 	// --- Step 5: table and charts in tabs ----------------------------------------------
-	auto tabs = st.tabs(["📊 Charts", "🗂 Data"]);
+	auto tabs = st.tabs([":material/bar_chart: Charts", ":material/table: Data"]);
 	with (tabs[0])
 	{
 		auto c = columns(2);
@@ -296,7 +296,7 @@ void app(St st)
 	}
 
 	// --- Step 6: a form that adds a row --------------------------------------------------
-	with (st.expander("➕ Add a sale"))
+	with (st.expander("Add a sale", icon: ":material/add:"))
 	{
 		auto f = form("add_sale", clearOnSubmit: true);
 		auto day = f.dateInput("Date", Date(2024, 3, 31));
@@ -309,7 +309,7 @@ void app(St st)
 			auto added = st.session.get!(Json[][])("added");
 			added ~= [Json(day.toISOExtString), Json(region), Json(prod), Json(cast(long) units), Json(units * price)];
 			st.session["added"] = added;
-			st.toast(format("Added %d × %s", units, prod), icon: "✅");
+			st.toast(format("Added %d × %s", units, prod), icon: ":material/check_circle:");
 			st.rerun();
 		}
 	}

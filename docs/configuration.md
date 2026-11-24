@@ -56,7 +56,7 @@ css = "ui/rating.css"
 
 [ui]                         # header controls, see layout-and-navigation.md
 rerunButton = "header"       # --rerun-button: header | menu (one ⋮ menu) | hidden
-settingsButton = "header"    # --settings-button: the appearance ⚙, same values
+settingsButton = "header"    # --settings-button: the appearance (gear) button, same values
 rerunShortcut = true         # false = the R key does not rerun (--no-rerun-shortcut)
 
 [map]
@@ -146,27 +146,35 @@ profile pictures from a single sign-on provider) need their origin in `imageSour
 | `--color-scheme` (alias `--theme`), `--theme-mode` | `streamlit`, `auto` | color scheme and mode |
 | `--theme.<key>=<value>` | | any theme token, e.g. `--theme.primaryColor=#123456` |
 | `--no-theme-switch` | | hide the viewer style menu |
-| `--rerun-button`, `--settings-button` | `header` | where ⟳ and ⚙ go: `header`, `menu` (one ⋮ menu) or `hidden` |
+| `--rerun-button`, `--settings-button` | `header` | where the rerun and appearance buttons go: `header`, `menu` (one ⋮ menu) or `hidden` |
 | `--no-rerun-shortcut` | | the R key does not rerun the app |
 | `--auth-required` | | require login for the whole app |
 | `--favicon <file>` | streamlitd icon | favicon image for every page (svg, png, ico, …) |
-| `--api-docs`, `--api-docs=false` | off | serve the OpenAPI document and Swagger UI ([API endpoints](api-endpoints.md#openapi-and-swagger-ui)) |
+| `--api-docs`, `--api-docs=false` | off | serve the OpenAPI document and Swagger UI ([API endpoints](api-endpoints.md#openapi-and-swagger-ui); needs the `StreamlitdApiDocs` [build option](#build-options-dub-versions)) |
 | `--hash-password` | | read a password from stdin, print its hash for `secrets.toml`, exit |
 | `--add-user <name>` (`--roles a,b`, `--email`, `--name`) | | create an account in the user store (asks for the password), exit ([Authentication](authentication.md#command-line)) |
 | `--set-password <name>`, `--set-roles <name> --roles a,b`, `--delete-user <name>`, `--list-users`, `--reset-link <name>` | | manage accounts, exit |
 | `--quiet`, `-q` | | no startup banner |
 
-## Build-time switches (dub versions)
+## Build options (dub versions)
 
-Set in the app's `dub.json` (they also apply to the streamlitd library it depends on):
+A binary carries only what most apps use. Large libraries that few apps need are built in only
+when the app asks for them with a dub version in its `dub.json` (the version also applies to the
+streamlitd library it depends on):
 
-| Version | Effect |
-|---|---|
-| `StreamlitdNoApiDocs` | leaves the OpenAPI generator and Swagger UI out of the binary (about 1.7 MB); `[api] docs` then only prints a warning |
+| Version | Builds in | Without it |
+|---|---|---|
+| `StreamlitdPlotly` | Plotly, for `st.plotlyChart` (about 4.4 MB) | `st.plotlyChart` shows an error naming this line |
+| `StreamlitdMaps` | Leaflet, for `st.map` (about 0.2 MB) | `st.map` shows an error naming this line |
+| `StreamlitdApiDocs` | the OpenAPI generator and Swagger UI ([API endpoints](api-endpoints.md#openapi-and-swagger-ui), about 1.7 MB) | `registerApi` only registers the routes; `[api] docs = true` stops the app at startup with a message |
 
 ```json
-"versions": ["StreamlitdNoApiDocs"]
+"versions": ["StreamlitdPlotly", "StreamlitdMaps"]
 ```
+
+Everything else is always there: Vega-Lite (the other charts), KaTeX (math in Markdown),
+highlight.js (code blocks) and marked (Markdown); the browser loads each only when a page needs
+it. Icons are built in one by one: see [Icons](icons.md#only-the-icons-an-app-uses-are-built-in).
 
 ## Secrets: `secrets.toml`
 

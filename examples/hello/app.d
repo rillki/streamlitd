@@ -3,8 +3,8 @@ import std.conv : to;
 
 void app(St st)
 {
-	st.setPageConfig(title: "Hello streamlitd", icon: "👋");
-	st.title("Hello, streamlitd 👋");
+	st.setPageConfig(title: "Hello streamlitd", icon: icon!":material/waving_hand:");
+	st.title("Hello, streamlitd");
 	st.markdown("Unsafe links are neutralised: [click](javascript:alert(1))");
 	st.markdown("Build data apps in **D** — the _Streamlit_ way. Supports :blue[colored] text too.");
 
@@ -23,7 +23,7 @@ void app(St st)
 		header("Sidebar");
 		auto mood = selectbox("Mood", ["😀 happy", "😐 neutral", "😢 sad"]);
 		write("You feel", mood);
-		// the appearance panel can open from anywhere, not only from ⚙ in the header
+		// the appearance panel can open from anywhere, not only from the gear button in the header
 		settingsButton();
 	}
 }

@@ -27,6 +27,7 @@ public import streamlitd.elements : ProgressBar, Spinner, TimelineItem, LegendIt
 public import streamlitd.widgets : TreeNode, DateRange;
 public import streamlitd.media : UploadedFile;
 public import streamlitd.pages : Page;
+public import streamlitd.icons : icon, bundleIcons, registerIcon, hasIcon, coreIconNames;
 public import streamlitd.cache : cacheData, cacheResource, cacheClear, clearAllCaches;
 public import streamlitd.blocking : blocking;
 public import streamlitd.text : escapeMarkdown;

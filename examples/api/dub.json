@@ -2,6 +2,7 @@
 	"name": "api",
 	"targetType": "executable",
 	"dependencies": { "streamlitd": { "path": "../.." } },
+	"versions": ["StreamlitdApiDocs"],
 	"sourcePaths": ["."],
 	"importPaths": ["."]
 }

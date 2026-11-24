@@ -32,7 +32,7 @@ void planPage(St st)
 		else
 		{
 			st.warning("Someone else saved the plan while you were editing. Load their version (your edits are "
-				~ "dropped) and make your changes again.", icon: "⚠️");
+				~ "dropped) and make your changes again.", icon: ":material/warning:");
 			if (st.button("Load the latest plan"))
 			{
 				st.resetWidgets("plan-editor");
@@ -71,7 +71,7 @@ void planPage(St st)
 				{
 					st.resetWidgets("plan-editor");
 					st.session["plan-base"] = s.version_no;
-					st.toast("Plan saved", "✅");
+					st.toast("Plan saved", ":material/check_circle:");
 				}
 				else
 					st.session["plan-conflict"] = true;
@@ -86,5 +86,5 @@ void planPage(St st)
 		st.error("Not saved: the plan was changed by someone else in the meantime.");
 	}
 
-	st.downloadButton("Download plan (CSV)", () => planFrame(store).drop("id").toCsv(',', true), "plan.csv", "text/csv", icon: "⬇️");
+	st.downloadButton("Download plan (CSV)", () => planFrame(store).drop("id").toCsv(',', true), "plan.csv", "text/csv", icon: ":material/download:");
 }

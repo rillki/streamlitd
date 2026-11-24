@@ -28,7 +28,8 @@
 | `accounts.d` | accounts: `UserStore` (default `JsonFileUserStore`), registration modes, roles, invites, reset links, `LoginThrottle`; the `Accounts` service (`accounts()`) |
 | `useradmin.d` | `St` methods for accounts: `st.accounts`, `requireLogin`, `requireRole`, `userAdmin()` |
 | `testing.d` | `AppTest` |
-| `assetlist.d` | generated list of embedded assets (`tools/gen_assets.py`); Swagger UI has its own list, `swaggerAssetNames` |
+| `assetlist.d` | generated list of embedded assets (`tools/gen_assets.py`); the opt-in libraries have their own lists (`plotlyAssetNames`, `mapAssetNames`, `swaggerAssetNames`), embedded only with their dub versions |
+| `icons.d` | `:set/name:` icons: the built-in Material Symbols (`coreIconNames`), `icon!` / `bundleIcons!` (compile one icon in), `registerIcon`, the SVG check; served at `/_stcore/icon/<set>/<name>.svg`. The Material Symbols are in `assets/icons/material/` as path data grouped by name prefix (`tools/gen_icons.py`), read at compile time |
 | `columnconfig.d` | `ColumnConfig` (column types, formats, colours) for `dataframe`, `table`, `dataEditor`; the table renderer is `assets/table.js` |
 | `calendar.d` | `st.calendarGrid` (`GridRow`, `GridItem`, `GridEvent`); rendered by `assets/calendar.js` |
 | `blocking.d` | `blocking(fn)`: a blocking call on its own thread while the vibe.d task yields |
@@ -36,7 +37,7 @@
 | `text.d` | `escapeMarkdown`: user text shown as typed in Markdown |
 | `liveregistry.d` | the open sessions, for `refreshFragments` |
 | `extensions.d` | app-defined native elements and widgets (`registerElement`, `st.customElement`, `st.customWidget!T`) and the combined extension stylesheet/script; the scheme and design registries live in `theme.d` |
-| `openapi.d` | `registerApi`, OpenAPI 3.0 generation from REST interfaces (compile-time schemas), Swagger UI page; compiled out with the version `StreamlitdNoApiDocs` |
+| `openapi.d` | `registerApi`, OpenAPI 3.0 generation from REST interfaces (compile-time schemas), Swagger UI page; built in only with the version `StreamlitdApiDocs` |
 
 ## Protocol
 
@@ -83,7 +84,7 @@ and look different on every OS. `assets/ui.js` (`window.StUI`, loaded before `ap
 | Component | Used by | Notes |
 |---|---|---|
 | `openPopup(anchor, content, opts)` | every pop-up | rendered into a body-level portal `#stPopups` (`position: fixed`), so it is never clipped by `overflow` in dataframes, expanders, dialogs, the sidebar or the settings panel; flips above the anchor when there is no room below, stays inside the viewport, follows scrolling, closes on outside click / Escape; nested pop-ups (the calendar's month/year lists) stack |
-| `menu`, `attachMenu` | `menuButton`, `userMenu`, top-navigation sections and the phone ☰ menu | ARIA `menu`/`menuitem`; ↑/↓/Home/End, type-ahead, Enter/Space, Esc returns focus; the focused item gets `.active` so every design highlights it; separators and headings; link items open in a new tab with Ctrl/Cmd |
+| `menu`, `attachMenu` | `menuButton`, `userMenu`, top-navigation sections and the phone menu | ARIA `menu`/`menuitem`; ↑/↓/Home/End, type-ahead, Enter/Space, Esc returns focus; the focused item gets `.active` so every design highlights it; separators and headings; link items open in a new tab with Ctrl/Cmd |
 | `combobox` | `selectbox`, settings menu | searchable (type to filter, like Streamlit), ↑/↓/Home/End/PageUp/PageDown/Enter/Esc/Tab, ARIA `combobox` + `listbox` + `option`, placeholder |
 | `multiCombobox` | `multiselect` | chips, list stays open while picking, Backspace removes the last chip, clear-all, `maxSelections` |
 | `datePicker` | `date_input`, `dateRangeInput` (`range: true`) | typed `YYYY-MM-DD` (or `start – end`) or a calendar grid (min/max, today, keyboard: arrows/PageUp/PageDown/Home/End); in range mode two clicks pick the start and the end |
@@ -91,6 +92,7 @@ and look different on every OS. `assets/ui.js` (`window.StUI`, loaded before `ap
 | `treeSelect` | `treeSelect` | ARIA `tree` in a pop-up with search; subtree checks with a partial state; committed when the pop-up closes |
 | `timePicker` | `time_input` | typed `HH:MM` or a stepped, filterable list |
 | `colorPicker` | `color_picker` | saturation/brightness area, hue slider, hex field, quick swatches from the color scheme; committed when the pop-up closes |
+| `icon(spec, cls)`, `iconText`, `iconHtml` | every `icon` and the header buttons | `:set/name:` becomes a `span.sd-icon` drawn with a CSS mask in `currentColor` (the SVG from `_stcore/icon/…`, as an absolute URL: a relative `url()` in a custom property would resolve against the stylesheet); image files and URLs an `img`; anything else text. Markdown gets icons through the same placeholder step as math, so code spans keep them as text |
 
 The components send the same values as before (indices, ISO dates, `HH:MM`, `#rrggbb`), so the D side
 did not change. Pop-ups get the class `.st-popup` and follow the design style via `assets/designs.css`.

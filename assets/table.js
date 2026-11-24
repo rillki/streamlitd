@@ -212,7 +212,7 @@ window.StTable = (function () {
     if (mode === "dataframe") {
       const search = h("input", { type: "search", placeholder: "Search", "aria-label": "Search table" });
       search.addEventListener("input", () => { filter = search.value.toLowerCase(); draw(); });
-      const dl = h("button", { type: "button", text: "⬇ CSV", title: "Download as CSV" });
+      const dl = h("button", { type: "button", class: "table-csv", title: "Download as CSV" }, api.StUI.icon(":material/download:"), " CSV");
       dl.addEventListener("click", () => downloadCsv(h, cols, data, label));
       toolbar.append(search, dl);
     }

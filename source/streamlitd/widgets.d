@@ -171,7 +171,7 @@ mixin template Widgets()
 		auto p = commonProps(label, help, disabled, "visible");
 		p["type"] = type;
 		p["fullWidth"] = useContainerWidth;
-		p["icon"] = icon;
+		p["icon"] = iconSrc(icon);
 		return widget!bool("button", id, key, false, (bool v) => Json(v), (Json j) => true, onClick, p, true);
 	}
 
@@ -188,7 +188,7 @@ mixin template Widgets()
 		auto p = commonProps(label, help, disabled, "visible");
 		p["items"] = toJ(items);
 		p["type"] = type;
-		p["icon"] = icon;
+		p["icon"] = iconSrc(icon);
 		return widget!string("menu_button", id, key, null, (string v) => Json(v), (Json j) {
 			auto s = j.get!string;
 			foreach (it; items)
@@ -230,7 +230,7 @@ mixin template Widgets()
 		auto p = commonProps(label, help, disabled, "visible");
 		p["type"] = type;
 		p["fullWidth"] = useContainerWidth;
-		p["icon"] = icon;
+		p["icon"] = iconSrc(icon);
 		auto r = widget!bool("form_submit_button", id, null, false, (bool v) => Json(v), (Json j) => true,
 			onClick, p, true);
 		if (formClear == formId)
@@ -674,9 +674,9 @@ mixin template Widgets()
 	/// A button that copies `text` to the clipboard (streamlitd only); it does not rerun the app.
 	/// With `url`, a path such as "/auth/reset?token=..." is copied as a full URL of this app
 	/// (the browser adds the address it is on).
-	void copyButton(string text, string label = "Copy", string icon = "📋", string help = null, bool url = false)
+	void copyButton(string text, string label = "Copy", string icon = ":material/content_copy:", string help = null, bool url = false)
 	{
-		emit(jo("kind", "copy_button", "text", text, "label", label, "icon", icon, "help", help, "url", url));
+		emit(jo("kind", "copy_button", "text", text, "label", label, "icon", iconSrc(icon), "help", help, "url", url));
 	}
 
 	/// `st.time_input`
@@ -832,8 +832,9 @@ mixin template Widgets()
 		string[] opts;
 		switch (type)
 		{
-			case "thumbs": opts = ["👎", "👍"]; break;
-			case "faces": opts = ["😞", "🙁", "😐", "🙂", "😀"]; break;
+			case "thumbs": opts = [":material/thumb_down:", ":material/thumb_up:"]; break;
+			case "faces": opts = [":material/sentiment_very_dissatisfied:", ":material/sentiment_dissatisfied:",
+				":material/sentiment_neutral:", ":material/sentiment_satisfied:", ":material/sentiment_very_satisfied:"]; break;
 			case "stars": opts = ["★", "★", "★", "★", "★"]; break;
 			default: throw new StreamlitAPIException(`feedback type must be "thumbs", "faces" or "stars"`);
 		}

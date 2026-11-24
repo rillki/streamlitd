@@ -2,6 +2,7 @@
 	"name": "auth",
 	"targetType": "executable",
 	"dependencies": { "streamlitd": { "path": "../.." } },
+	"versions": ["StreamlitdApiDocs"],
 	"sourcePaths": ["."],
 	"importPaths": ["."]
 }

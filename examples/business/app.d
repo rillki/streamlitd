@@ -53,9 +53,9 @@ void overview(St st)
 
 	st.subheader("Sections");
 	auto cards = st.columns(2);
-	with (cards[0].card("Suppliers", "Plan and fact by brand", icon: "🏭", link: "suppliers"))
+	with (cards[0].card("Suppliers", "Plan and fact by brand", icon: icon!":material/factory:", link: "suppliers"))
 		caption("4 suppliers · 7 brands");
-	with (cards[1].card("Inbox", "Alerts and notifications", icon: "🔔", link: "inbox"))
+	with (cards[1].card("Inbox", "Alerts and notifications", icon: ":material/notifications:", link: "inbox"))
 		caption("2 unread");
 }
 
@@ -86,7 +86,7 @@ void suppliers(St st)
 
 	st.subheader("Export");
 	// built only when clicked, not on every run
-	st.downloadButton("Download CSV", () => purchases().toCsv(), "suppliers.csv", "text/csv", icon: "⬇️");
+	st.downloadButton("Download CSV", () => purchases().toCsv(), "suppliers.csv", "text/csv", icon: ":material/download:");
 }
 
 void inbox(St st)
@@ -97,7 +97,7 @@ void inbox(St st)
 	auto items = show == "Unread" ? all.filter!(n => n.unread).array : all;
 	if (!items.length)
 	{
-		st.emptyState("No unread notifications", "New alerts appear here.", "📭");
+		st.emptyState("No unread notifications", "New alerts appear here.", ":material/notifications:");
 		return;
 	}
 	auto page = st.pagination(items.length, 3, key: "inbox-page");
@@ -168,13 +168,13 @@ void about(St st)
 
 void app(St st)
 {
-	st.setPageConfig(title: "Purchasing", icon: "🏭", layout: Layout.wide);
+	st.setPageConfig(title: "Purchasing", icon: icon!":material/factory:", layout: Layout.wide);
 	auto unread = notifications().filter!(n => n.unread).array.length;
 	auto page = st.navigation([
-		Page(&overview, "Overview", "📊"),
-		Page(&suppliers, "Suppliers", "🏭", section: "Purchasing"),
-		Page(&inbox, "Inbox", "🔔", section: "Purchasing", badge: unread ? unread.to!string : null),
-		Page(&plan, "Order plan", "🗓️", section: "Purchasing"),
+		Page(&overview, "Overview", ":material/dashboard:"),
+		Page(&suppliers, "Suppliers", icon!":material/factory:", section: "Purchasing"),
+		Page(&inbox, "Inbox", ":material/notifications:", section: "Purchasing", badge: unread ? unread.to!string : null),
+		Page(&plan, "Order plan", ":material/calendar_month:", section: "Purchasing"),
 		Page(&about, "About", "ℹ️", section: "Help"),
 	], sections: "collapsible");
 	page.run(st);

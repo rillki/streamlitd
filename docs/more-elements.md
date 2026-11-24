@@ -28,13 +28,13 @@ breadcrumbs) are in [Layout & navigation](layout-and-navigation.md#app-shell-hea
 | [Proportion bar](#proportion-bar) | `proportionBar(values, labels, colors, format)` |
 | [Feed](#feed) | `feed(FeedItem[])` |
 | [Calendar grid](#calendar-grid) | `GridEvent calendarGrid(GridRow[], GridItem[], start, end, unit, ...)` |
-| Rerun / appearance buttons | `rerunButton(label, icon)`, `settingsButton(label, icon)`: the header's ⟳ and ⚙ anywhere ([Header controls](layout-and-navigation.md#header-controls-rerun-and-appearance)) |
+| Rerun / appearance buttons | `rerunButton(label, icon)`, `settingsButton(label, icon)`: the header's rerun and appearance buttons anywhere ([Header controls](layout-and-navigation.md#header-controls-rerun-and-appearance)) |
 
 ## Menu button
 
 <!-- wrap -->
 ```d
-switch (st.menuButton("Export", ["CSV", "Excel", "-", "Print"], icon: "⬇️"))
+switch (st.menuButton("Export", ["CSV", "Excel", "-", "Print"], icon: ":material/download:"))
 {
     case "CSV": st.downloadButton("Download CSV", "a,b\n1,2", "data.csv"); break;
     case "Print": st.toast("Sent to the printer"); break;
@@ -67,7 +67,7 @@ after a filter). Give a `key` when you have several on one page.
 auto cols = st.columns(3);
 foreach (i, name; ["Revenue", "Orders", "Customers"])
 {
-    auto c = cols[i].card(name, "Last 30 days", icon: "📊");
+    auto c = cols[i].card(name, "Last 30 days", icon: ":material/bar_chart:");
     c.metric(name, "1,204", "+3%");
     c.button("Open " ~ name);
 }
@@ -81,7 +81,7 @@ and widgets inside it still work, and Ctrl-click opens the page in a new tab:
 
 <!-- wrap -->
 ```d
-with (st.card("Suppliers", "Plan and fact by brand", icon: "🏭", link: "suppliers"))
+with (st.card("Suppliers", "Plan and fact by brand", icon: ":material/inventory_2:", link: "suppliers"))
     caption("4 suppliers · 7 brands");
 ```
 
@@ -121,8 +121,8 @@ shimmer stops for users who prefer reduced motion.
 ```d
 st.timeline([
     TimelineItem("Order placed", "09:12", "Order **#1042**"),
-    TimelineItem("Payment received", "09:14", null, "💳", "success"),
-    TimelineItem("Shipped", "11:05", null, "🚚", "info"),
+    TimelineItem("Payment received", "09:14", null, ":material/payments:", "success"),
+    TimelineItem("Shipped", "11:05", null, ":material/local_shipping:", "info"),
 ]);
 ```
 
@@ -226,7 +226,7 @@ readers hear "Trend from … to …".
 
 <!-- wrap -->
 ```d
-st.emptyState("No unread notifications", "New alerts appear here.", "📭");
+st.emptyState("No unread notifications", "New alerts appear here.", ":material/notifications:");
 ```
 
 A dashed box for "nothing here": when a filter matches nothing, or a list is empty.

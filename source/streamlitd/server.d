@@ -30,13 +30,21 @@ import streamlitd.extensions : registerElement, buildExtensionAssets, ExtensionA
 public import streamlitd.config : ServerOptions;
 import streamlitd.config;
 
-import streamlitd.assetlist : assetNames;
+import streamlitd.assetlist;
+
+// the embedded files: the core, plus the libraries the app asked for (dub versions StreamlitdPlotly, StreamlitdMaps)
+private enum string[] embeddedAssets = () {
+	string[] r = assetNames;
+	version (StreamlitdPlotly) r ~= plotlyAssetNames;
+	version (StreamlitdMaps) r ~= mapAssetNames;
+	return r;
+}();
 
 private string assetContent(string name)
 {
 	switch (name)
 	{
-		static foreach (n; assetNames)
+		static foreach (n; embeddedAssets)
 		{
 			case n: return import(n);
 		}
@@ -336,6 +344,28 @@ private void serveAsset(HTTPServerRequest req, HTTPServerResponse res)
 	res.writeBody(content, mime);
 }
 
+
+// `:set/name:` icons (streamlitd.icons); `?fill=` colors the favicon
+private void serveIcon(HTTPServerRequest req, HTTPServerResponse res)
+{
+	import streamlitd.icons : iconResponse;
+	auto set = req.params.get("set", ""), file = req.params.get("file", "");
+	auto svg = iconResponse(set, file, req.query.get("fill", null));
+	if (svg is null)
+	{
+		import std.algorithm : endsWith;
+		import streamlitd.calendar : logOnce;
+		if (file.endsWith(".svg"))
+			logOnce("icon :" ~ set ~ "/" ~ file[0 .. $ - 4] ~ ": is not compiled in (see docs/icons.md)");
+		res.statusCode = 404;
+		res.writeBody("not found");
+		return;
+	}
+	res.headers["Cache-Control"] = "public, max-age=86400";
+	res.headers["X-Content-Type-Options"] = "nosniff";
+	res.headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'";
+	res.writeBody(svg, "image/svg+xml");
+}
 
 private __gshared string g_imageCsp; // set by serve() from [server] externalImages
 
@@ -752,6 +782,7 @@ int serve(AppFn app, ServerOptions opts = ServerOptions.init, RoutesFn routes = 
 	router.get("/_stcore/ws", &handleWSRequest);
 	router.get("/_stcore/ext.css", &serveExtension);
 	router.get("/_stcore/ext/:file", &serveExtension);
+	router.get("/_stcore/icon/:set/:file", &serveIcon);
 	router.get("/static/*", &serveAsset);
 	router.get("/_media/:id", &serveMedia);
 	router.get("/_stcore/download/:token", &serveLazyDownload);
@@ -761,7 +792,10 @@ int serve(AppFn app, ServerOptions opts = ServerOptions.init, RoutesFn routes = 
 		registerAuthRoutes(router, &g_auth);
 	immutable apiDocs = opts.api.docs && apiDocsCompiledIn;
 	if (opts.api.docs && !apiDocsCompiledIn)
-		stderr.writeln("streamlitd: [api] docs is on, but the API docs were compiled out (dub version StreamlitdNoApiDocs)");
+	{
+		stderr.writeln(`streamlitd: [api] docs is on, but the API docs are not built in: add "versions": ["StreamlitdApiDocs"] to the app's dub.json`);
+		return 1;
+	}
 	AppRoute[] appRoutes;
 	try
 	{

@@ -21,13 +21,18 @@ for ex in helpdesk planning todo gantt monitor; do
 	echo "ok: examples/$ex"
 done
 
-echo "== build without API docs (StreamlitdNoApiDocs) =="
-( cd tests/no-api-docs && dub build --compiler="$DC" -q ) || { echo "no-api-docs build failed"; exit 1; }
-if grep -a -q SwaggerUIBundle tests/no-api-docs/no-api-docs; then
-	echo "Swagger UI is still embedded in a StreamlitdNoApiDocs build"
-	exit 1
-fi
-echo "ok: no generator, no Swagger UI"
+echo "== default build: no opt-in libraries, only the icons used =="
+( cd tests/default-build && dub build --compiler="$DC" -q ) || { echo "default-build failed"; exit 1; }
+# the last marker: the path of :material/hourglass_empty:, an icon the app does not use
+for marker in SwaggerUIBundle "plotly.js v" "Leaflet 1." "M308-140h344v-127q0-72-50-121.5T480-438q"; do
+	if grep -a -q -- "$marker" tests/default-build/default-build; then
+		echo "'$marker' is embedded in a build that does not ask for it"
+		exit 1
+	fi
+done
+# :material/factory: (icon! in the app) is
+grep -a -q -- "M140-80q-24.75 0-42.37-17.63Q80-115.25 80-140v-381" tests/default-build/default-build || { echo "icon! did not embed :material/factory:"; exit 1; }
+echo "ok: no Swagger UI, Plotly, Leaflet or unused icons; the icon! icon is in"
 
 echo "== doc snippets =="
 DC="$DC" python3 tools/check_doc_snippets.py || exit 1

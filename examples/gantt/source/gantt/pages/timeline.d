@@ -17,13 +17,13 @@ void timelinePage(St st)
 		auto d = today;
 		auto problems = s.conflicts;
 		if (problems.length)
-			with (f.expander("⚠️ " ~ problems.length.to!string ~ (problems.length == 1 ? " scheduling problem" : " scheduling problems"), true))
+			with (f.expander(problems.length.to!string ~ (problems.length == 1 ? " scheduling problem" : " scheduling problems"), true, ":material/warning:"))
 				foreach (c; problems)
 					warning("**" ~ escapeMarkdown(c.task.name) ~ "** starts " ~ c.task.start ~ ", before **" ~ escapeMarkdown(c.dependency.name)
 						~ "** ends (" ~ c.dependency.end ~ ").");
 		auto c = f.columns([2.0, 1, 4]);
 		auto unit = c[0].segmentedControl("Scale", ["day", "week"], 1, key: "scale", required: true);
-		if (c[1].button("Add task", icon: "➕"))
+		if (c[1].button("Add task", icon: ":material/add:"))
 			st.session["new-task"] = d.toISOExtString ~ "|";
 		GridRow[] rows;
 		GridItem[] items;

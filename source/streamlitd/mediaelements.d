@@ -50,11 +50,12 @@ mixin template MediaElements()
 		emit(jo("kind", "image", "src", src, "caption", caption, "width", width, "fullWidth", useContainerWidth));
 	}
 
-	/// The page favicon: an emoji, an http(s)/data URL, or a local image file (served from the app).
+	/// The page favicon: an icon (`":material/home:"`), an emoji, an http(s)/data URL, or a local
+	/// image file (served from the app).
 	/// Same as `st.setPageConfig(icon: ...)`.
 	void setFavicon(string emojiUrlOrPath)
 	{
-		sess.send(jo("type", "page_config", "icon", faviconSrc(emojiUrlOrPath)));
+		sess.send(jo("type", "page_config", "icon", iconSrc(emojiUrlOrPath)));
 	}
 
 	/// ditto, from image bytes (png, svg, ico, ...).
@@ -63,17 +64,24 @@ mixin template MediaElements()
 		sess.send(jo("type", "page_config", "icon", registerMedia(data, mime.length ? mime : mimeFromBytes(data))));
 	}
 
-	/// Resolve a page icon: local image files become app-served media URLs; emoji and URLs pass through.
-	package string faviconSrc(string icon)
+	/// Resolve an `icon` argument: `:set/name:` icons are checked (an unknown one is logged), local
+	/// image files become app-served media URLs; emoji and URLs pass through.
+	package string iconSrc(string icon)
 	{
+		import std.algorithm : canFind;
 		import std.file : exists, isFile;
-		if (icon is null || icon.length == 0 || icon.startsWith("http://") || icon.startsWith("https://") || icon.startsWith("data:"))
+		import streamlitd.icons : checkIcon;
+		if (icon.length == 0 || icon.startsWith("http://") || icon.startsWith("https://") || icon.startsWith("data:"))
 			return icon;
+		if (icon[0] == ':')
+			return checkIcon(icon);
+		if (!icon.canFind('.') && !icon.canFind('/'))
+			return icon; // an emoji or a character
 		bool file; // an existing file (absolute or relative path) is served by the app
 		try
 			file = icon.length < 4096 && exists(icon) && isFile(icon);
 		catch (Exception) {}
-		return file ? mediaSrc(icon) : icon; // otherwise an emoji or a server-relative URL
+		return file ? mediaSrc(icon) : icon; // otherwise a server-relative URL
 	}
 
 	/// `st.logo`: an image shown at the top of the sidebar, or in the top-left corner of the page
@@ -124,7 +132,7 @@ mixin template MediaElements()
 		auto url = registerMedia(data, mime, fileName);
 		auto id = widgetId("download_button", key, label, fileName);
 		auto p = jo("label", label, "help", help, "disabled", disabled, "type", type, "fullWidth", useContainerWidth,
-			"url", url, "fileName", fileName, "icon", icon);
+			"url", url, "fileName", fileName, "icon", iconSrc(icon));
 		return widget!bool("download_button", id, key, false, (bool v) => Json(v), (Json j) => true, onClick, p, true);
 	}
 
@@ -142,7 +150,7 @@ mixin template MediaElements()
 		sess.seenIds[id] = true;
 		auto url = sess.registerLazyDownload(id, AppSession.LazyDownload(build, fileName, mime));
 		emit(jo("kind", "download_button", "label", label, "help", help, "disabled", disabled, "type", type,
-			"fullWidth", useContainerWidth, "url", url, "fileName", fileName, "icon", icon, "lazy", true));
+			"fullWidth", useContainerWidth, "url", url, "fileName", fileName, "icon", iconSrc(icon), "lazy", true));
 	}
 
 	/// ditto, text built on click.

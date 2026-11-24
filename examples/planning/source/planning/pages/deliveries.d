@@ -89,7 +89,7 @@ private void openDelivery(St st, Store s)
 		{
 			s.updateDelivery(d.id, (ref Delivery x) { x.delivered = true; });
 			close();
-			st.toast("Delivered: " ~ escapeMarkdown(b.name), "📦");
+			st.toast("Delivered: " ~ escapeMarkdown(b.name), ":material/inventory_2:");
 			st.rerun();
 		}
 		if (!d.delivered && c[1].button("Move date…", key: "move"))
@@ -129,7 +129,7 @@ private void planDelivery(St st, Store s)
 		{
 			s.addDelivery(b.id, when, amount);
 			close();
-			st.toast("Planned: " ~ escapeMarkdown(b.name) ~ " on " ~ when.toISOExtString, "🗓️");
+			st.toast("Planned: " ~ escapeMarkdown(b.name) ~ " on " ~ when.toISOExtString, ":material/calendar_month:");
 			st.rerun();
 		}
 	}, key: "new-delivery", onDismiss: &close);

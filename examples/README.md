@@ -58,7 +58,9 @@ menu.
 ![fragments](../docs/images/fragments.png)
 
 ### extras
-LaTeX, highlighted code, Plotly, maps and custom components.
+LaTeX, highlighted code, Plotly, maps and custom components. Its `dub.json` turns on the Plotly and
+map [build options](../docs/configuration.md#build-options-dub-versions)
+(`"versions": ["StreamlitdPlotly", "StreamlitdMaps"]`).
 
 ![extras](../docs/images/math-code.png)
 
@@ -88,7 +90,8 @@ The sales dashboard built step by step in the [tutorial](../docs/tutorial.md).
 
 ### api
 A dashboard and a JSON REST API on the same port, sharing their data
-([API endpoints](../docs/api-endpoints.md)). Try `curl http://localhost:8501/api/todos`.
+([API endpoints](../docs/api-endpoints.md)). Try `curl http://localhost:8501/api/todos`. Its
+`dub.json` builds in the OpenAPI docs (`"versions": ["StreamlitdApiDocs"]`), served at `/docs`.
 
 ![api](../docs/images/example-api.png)
 

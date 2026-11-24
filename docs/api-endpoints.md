@@ -151,6 +151,13 @@ API handlers and app sessions run in the same process:
 streamlitd can describe the API as an **OpenAPI 3.0** document and serve **Swagger UI** for it, like
 FastAPI's `/openapi.json` and `/docs`. Both are **off by default**.
 
+**0. Build them in.** The generator and Swagger UI are a [build option](configuration.md#build-options-dub-versions),
+so apps without API docs don't carry them. Add the dub version to the app's `dub.json`:
+
+```json
+"versions": ["StreamlitdApiDocs"]
+```
+
 **1. Register interfaces with `registerApi`** instead of `registerRestInterface`. It registers the
 same routes and also describes them, from the D types, at compile time:
 
@@ -218,15 +225,10 @@ with `required = true` it applies to every operation, and the document and Swagg
 need a login (Swagger UI redirects to the login page). Swagger UI sends the browser's cookie, so
 "Try it out" works once you are signed in to the app.
 
-**Compiling it out.** The generator and the embedded Swagger UI (about 1.7 MB) can be left out of the
-binary with a dub version in the app's `dub.json`:
-
-```json
-"versions": ["StreamlitdNoApiDocs"]
-```
-
-`registerApi` then only registers the routes, `apiDocsCompiledIn` is `false`, and switching the docs
-on at runtime prints a warning instead. Swagger UI is bundled for offline use (swagger-ui-dist,
+**Without the build option.** Without `StreamlitdApiDocs`, the generator and the embedded Swagger UI
+(about 1.7 MB) are not in the binary: `registerApi` only registers the routes, `apiDocsCompiledIn`
+is `false`, and switching the docs on at runtime stops the app at startup with a message naming the
+missing version. Swagger UI is bundled for offline use (swagger-ui-dist,
 Apache-2.0; see [assets/vendor/licenses](../assets/vendor/licenses/README.md)).
 
 ## Reserved paths

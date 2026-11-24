@@ -5,7 +5,7 @@ const iconHrefs = (page) => page.locator("link[rel=icon]").evaluateAll((ls) => l
 
 test("default streamlitd favicon is served", async ({ page, request }) => {
   await open(page, "hello");
-  // hello sets an emoji icon; the default links are in the served HTML
+  // hello sets its own icon; the default links are in the served HTML
   const html = await (await request.get(url("widgets", "/"))).text();
   expect(html).toContain('href="_stcore/favicon.svg"');
   expect(html).toContain('href="_stcore/apple-touch-icon.png"');
@@ -45,17 +45,22 @@ test("app-wide favicon from config.toml ([server] favicon)", async ({ page, requ
   expect(hrefs[0]).toMatch(/\/app\/_stcore\/favicon$/);
 });
 
-test("setPageConfig(icon:) emoji and multipage page icons", async ({ page }) => {
-  await open(page, "hello"); // icon: "👋"
+test("setPageConfig(icon:) and multipage page icons", async ({ page, request }) => {
+  await open(page, "hello"); // icon: icon!":material/waving_hand:"
   await expect(page.locator("html")).toHaveAttribute("data-favicon", "custom");
-  expect((await iconHrefs(page))[0]).toContain("data:image/svg+xml");
-  expect(decodeURIComponent((await iconHrefs(page))[0])).toContain("👋");
+  const href = (await iconHrefs(page))[0];
+  // a :material/...: icon is served by the app, in the color scheme's primary color
+  expect(href).toMatch(/\/_stcore\/icon\/material\/waving_hand\.svg\?fill=%23[0-9a-f]{6}$/i);
+  const svg = await request.get(href);
+  expect(svg.status()).toBe(200);
+  expect(svg.headers()["content-type"]).toContain("image/svg+xml");
+  expect(await svg.text()).toMatch(/^<svg fill="#[0-9a-f]{6}" /i);
   // multipage without an app icon: the tab shows the current page's icon
   await open(page, "multipage", "/chat");
-  expect(decodeURIComponent((await iconHrefs(page))[0])).toContain("💬");
+  expect((await iconHrefs(page))[0]).toContain("/material/chat.svg");
   await rerun(page, () => page.getByTestId("st-nav-link").filter({ hasText: "Settings" }).click());
-  expect(decodeURIComponent((await iconHrefs(page))[0])).toContain("⚙️");
-  // an app-level icon wins over page icons (hello sets 👋)
+  expect((await iconHrefs(page))[0]).toContain("/material/settings.svg");
+  // an app-level icon wins over page icons
   await open(page, "hello");
-  expect(decodeURIComponent((await iconHrefs(page))[0])).toContain("👋");
+  expect((await iconHrefs(page))[0]).toContain("/material/waving_hand.svg");
 });

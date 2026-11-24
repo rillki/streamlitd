@@ -153,14 +153,21 @@ sum/mean/count/min/max, summaries, CSV export. For heavy analytics, compute with
 |---|---|
 | `st.line_chart` & co. | same, Vega-Lite based |
 | Altair | `st.vegaLiteChart(chart.to_json())`: build the same spec as JSON |
-| Plotly | `st.plotlyChart(figure JSON)`, from `fig.to_json()` or built in D |
+| Plotly | `st.plotlyChart(figure JSON)`, from `fig.to_json()` or built in D; add `"versions": ["StreamlitdPlotly"]` to `dub.json` |
 | matplotlib `st.pyplot` | not supported: render to PNG/SVG elsewhere and use `st.image`, or switch to Vega-Lite/Plotly |
-| pydeck | not supported: use `st.map` (Leaflet) or a custom component |
+| pydeck | not supported: use `st.map` (Leaflet, `"versions": ["StreamlitdMaps"]`) or a custom component |
 
 ### Multipage apps
 
 Python's `pages/` folder convention does not exist. Use `st.navigation([Page(&fn, "Title")])`
 (the modern Streamlit API) and put each page in a function, or a module.
+
+### Icons
+
+`icon=":material/home:"` works as it is, in `icon` arguments and in Markdown. About 100 common icons
+are always there; for the others, write `icon!":material/rocket_launch:"` once in the D code
+(it compiles that icon in and checks the name), or list them with `bundleIcons!`. Emoji keep
+working. See [Icons](icons.md).
 
 ### Config and secrets
 
@@ -172,7 +179,7 @@ options are ignored with a warning. See [Configuration](configuration.md).
 Python apps that put user input into `st.markdown` render it as Markdown, and so would a direct
 port. Where people see each other's text, wrap it in `escapeMarkdown`
 ([User text in Markdown](concepts.md#user-text-in-markdown)). For exports opened in Excel, use
-`toCsv(',', true)` (the tables' "⬇ CSV" button does this by itself). `[server] externalImages =
+`toCsv(',', true)` (the tables' "CSV" download button does this by itself). `[server] externalImages =
 false` blocks images from other sites as a safety net. [Example apps](examples.md#pitfalls) lists
 more of what a shared app must check.
 

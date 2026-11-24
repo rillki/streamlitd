@@ -20,7 +20,7 @@ test("tutorial dashboard: filters, tabs, form, live fragment", async ({ page }) 
   await rerun(page, () => page.getByRole("button", { name: "Gizmo" }).click()); // deselect
 
   // data tab
-  await page.getByRole("tab", { name: "🗂 Data" }).click();
+  await page.getByRole("tab", { name: "Data" }).click();
   const table = page.getByTestId("st-dataframe");
   await expect(table.locator("tbody tr")).toHaveCount(90);
   // column formats and the totals row
@@ -35,7 +35,7 @@ test("tutorial dashboard: filters, tabs, form, live fragment", async ({ page }) 
   expect(require("fs").readFileSync(await file.path(), "utf8").split("\n")[0]).toBe("date,region,product,units,revenue");
 
   // form adds a row (North is still selected)
-  await page.getByText("➕ Add a sale").click();
+  await page.getByText("Add a sale", { exact: true }).click();
   await page.getByRole("spinbutton", { name: "Units" }).fill("25");
   await rerun(page, () => page.getByRole("button", { name: "Add", exact: true }).click());
   await expect(metric(page, "Orders")).toHaveText("91");

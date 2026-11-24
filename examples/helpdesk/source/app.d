@@ -12,16 +12,16 @@ import helpdesk.api : routes;
 
 void app(St st)
 {
-	st.setPageConfig(title: "Helpdesk", icon: "🎧", layout: Layout.wide);
+	st.setPageConfig(title: "Helpdesk", icon: ":material/support_agent:", layout: Layout.wide);
 	auto ts = store.tickets;
 	auto t0 = now;
 	auto open = ts.count!(t => t.isOpen);
 	auto overdue = ts.count!(t => t.overdue(t0));
 	auto pages = [
-		Page(&dashboard, "Dashboard", "📊", badge: overdue ? overdue.to!string : null),
-		Page(&tickets, "Tickets", "🎫", section: "Support", badge: open ? open.to!string : null),
-		Page(&customers, "Customers", "🏢", section: "Support"),
-		Page(&admin, "Users", "👥", section: "Settings", roles: ["admin"]), // only admins see it
+		Page(&dashboard, "Dashboard", ":material/dashboard:", badge: overdue ? overdue.to!string : null),
+		Page(&tickets, "Tickets", icon!":material/confirmation_number:", section: "Support", badge: open ? open.to!string : null),
+		Page(&customers, "Customers", icon!":material/domain:", section: "Support"),
+		Page(&admin, "Users", ":material/group:", section: "Settings", roles: ["admin"]), // only admins see it
 	];
 	auto page = st.navigation(pages, sections: "collapsible");
 	st.userMenu(["Help"]);

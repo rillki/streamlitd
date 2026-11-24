@@ -80,7 +80,7 @@ void customers(St st)
 	{
 		s.saveCustomers(me(st), next);
 		st.resetWidgets("customers-editor"); // the editor shows the saved list again
-		st.toast("Saved " ~ next.length.to!string ~ " customers", "✅");
+		st.toast("Saved " ~ next.length.to!string ~ " customers", ":material/check_circle:");
 		st.rerun();
 	}
 	if (cols[1].button("Discard"))

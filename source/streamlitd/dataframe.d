@@ -542,7 +542,7 @@ final class DataFrame
 	/// `safe`: text cells that a spreadsheet would run as a formula (starting with `=`, `+`, `-`,
 	/// `@`, Tab or CR, and not a number) get a leading `'`. Use it for files people open in Excel
 	/// when the data holds text users typed ("CSV injection").
-	/// The tables' built-in "⬇ CSV" button applies the same rule (`csvSafe` in table.js).
+	/// The tables' built-in "CSV" download button applies the same rule (`csvSafe` in table.js).
 	string toCsv(char separator = ',', bool safe = false)
 	{
 		string esc(string s)

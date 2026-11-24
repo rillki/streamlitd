@@ -18,8 +18,9 @@ every interaction. You get a single self-contained binary that serves the web UI
 | [Layout & navigation](layout-and-navigation.md) | sidebar, columns, tabs, expanders, forms, dialogs, status, multipage apps (sidebar or top navigation, sections, breadcrumbs), header bar, footer, banners, user menu, query params |
 | [More elements and widgets](more-elements.md) | menu button, pagination, card (also as a link), stepper, loading placeholder, timeline, avatar, details, tags, tree select, date range, copy button, KPI with a trend, empty state, legend, proportion bar, feed, calendar grid |
 | [Data & charts](data-and-charts.md) | `DataFrame`, tables (column configuration, totals, colours, selection, tree rows), data editor, line/bar/area/scatter charts, Vega-Lite, Plotly, maps, downloads built on click |
+| [Icons](icons.md) | `":material/home:"` SVG icons for pages, buttons, alerts and Markdown; only the icons an app uses are built in; your own icon set |
 | [Theming](theming.md) | 8 design styles (terminal, retro, win95, XP, …) × 8 color schemes × light/dark, custom colors and fonts |
-| [Configuration](configuration.md) | `config.toml`, environment variables, command-line flags, `secrets.toml` |
+| [Configuration](configuration.md) | `config.toml`, environment variables, command-line flags, build options (Plotly, maps, API docs), `secrets.toml` |
 | [Deployment](deployment.md) | release builds, systemd, Docker and docker-compose, reverse proxies, scaling |
 | [Authentication](authentication.md) | sign-up with automatic password hashing, roles, admin panel, account page, invites, login limits, CLI user commands, users in secrets.toml, OIDC single sign-on (Google, Entra ID, Keycloak…), `st.user` |
 | [Custom components](custom-components.md) | static HTML/iframes and bidirectional JS components |

@@ -258,7 +258,7 @@ malicious user would:
 - **Lists that only grow.** Alerts from a flapping rule piled up without end, so they are capped now
   (old acknowledged ones go first).
 - **Exports opened in Excel** run `=...` cells as formulas: `toCsv(',', true)`. The tables' own
-  "⬇ CSV" button does this by itself.
+  "CSV" download button does this by itself.
 - **Matching by name.** Renaming a brand in the plan made it "removed + added" and dropped its
   history. Carry ids through the editor (a hidden `id` column) and match by id.
 - **Open sign-up.** It invites scripts: `[auth] signups_per_hour` (default 10 per address) limits

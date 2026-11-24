@@ -135,7 +135,7 @@ mixin template PageElements()
 				navigationOf([denied], "hidden", sections, 0, denied); // nothing to offer: no menu
 			import streamlitd.pages : noAccessMessage;
 			auto msg = noAccessMessage(denied.roles, user.isLoggedIn);
-			return Page((St st) { st.error(msg, "🔒"); }, denied.title, denied.icon, denied.urlPath);
+			return Page((St st) { st.error(msg, ":material/lock:"); }, denied.title, denied.icon, denied.urlPath);
 		}
 		size_t sel = size_t.max;
 		foreach (i, p; pages)
@@ -165,7 +165,7 @@ mixin template PageElements()
 		foreach (i, p; pages)
 		{
 			sess.navPagePaths ~= p.urlPath;
-			list ~= jo("title", p.title, "icon", p.icon, "urlPath", i == def ? "" : p.urlPath, "section", p.section,
+			list ~= jo("title", p.title, "icon", iconSrc(p.icon), "urlPath", i == def ? "" : p.urlPath, "section", p.section,
 				"badge", p.badge);
 		}
 		auto cur = denied.title.length ? denied : pages[sel];
@@ -199,7 +199,7 @@ mixin template PageElements()
 	/// `st.page_link`
 	void pageLink(string urlPath, string label, string icon = null)
 	{
-		emit(jo("kind", "page_link", "urlPath", urlPath, "label", label, "icon", icon));
+		emit(jo("kind", "page_link", "urlPath", urlPath, "label", label, "icon", iconSrc(icon)));
 	}
 
 	/// Breadcrumbs for the current page, from `st.navigation`: the default page › the page's
@@ -229,7 +229,7 @@ mixin template PageElements()
 	/// Signed out, it shows a "Log in" button; without `[auth]` configured it shows nothing.
 	/// It is always placed in `st.topbar`, wherever it is called. With `account`, users from the
 	/// user store also get "Account settings" (name, email, password: `/auth/account`). `rerun` and
-	/// `appearance` add "Rerun" and "Appearance…" (the header's ⟳ and ⚙, e.g. with
+	/// `appearance` add "Rerun" and "Appearance…" (the header's rerun and appearance buttons, e.g. with
 	/// `[ui] rerunButton = "hidden"`).
 	string userMenu(string[] items = null, bool logout = true, string key = null, bool account = true,
 		bool rerun = false, bool appearance = false)
