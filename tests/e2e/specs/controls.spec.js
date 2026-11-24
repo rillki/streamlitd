@@ -128,7 +128,8 @@ test("popups are never clipped: dialog, sidebar, settings panel", async ({ page 
   await open(page, "themes");
   const onTop = async (loc) => {
     const ok = await loc.evaluate((el) => {
-      const r = el.getBoundingClientRect();
+      // the popup frame must fit; a long list scrolls inside it
+      const r = (el.closest(".st-popup") || el).getBoundingClientRect();
       const top = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(20, r.height / 2));
       return el.contains(top) && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1 && r.left >= -1;
     });
