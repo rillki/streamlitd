@@ -125,13 +125,14 @@ blueprint, notebook, cyberpunk, undersea, synthwave, parchment and art deco), ea
 
 ```
 source/streamlitd/   the library (server, session, St API, DataFrame, charts, auth, ...)
-assets/              frontend: index.html, app.js, style.css, vendor/ (bundled JS libraries)
+assets/              frontend: index.html, app.js, style.css, designs.css, vendor/ (bundled JS libraries),
+                     fonts/ (design fonts), icons/ (Material Symbols path data)
 examples/            runnable apps: hello, widgets, data, multipage, themes, prod, fragments, extras, auth, accounts, tutorial, api, custom, business,
                      and larger ones: helpdesk, planning, todo, gantt, monitor (examples/README.md)
 docs/                documentation and screenshots
 tests/unit/          headless AppTest suites (dub test)
 tests/e2e/           Playwright end-to-end tests and the screenshot script
-tools/               asset list, API docs and doc-snippet generators/checkers
+tools/               asset list, icon and font, API docs and doc-snippet generators/checkers
 ```
 
 ## Tests

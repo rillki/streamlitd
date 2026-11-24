@@ -18,7 +18,11 @@ D, and the scheme `dusk`, the design `neon` and the widget `rating` come from it
 **When to register.** Everything is registered before the server starts: in D, in a module
 constructor (`shared static this()`) or in your own `main` before `serve`/`runMain`; config entries
 are registered at startup. Registering later throws, because each browser tab receives the lists
-when it connects. Names use `a-z`, `0-9`, `_` and `-`, and must not repeat a built-in name.
+when it connects. Names use `a-z`, `0-9`, `_` and `-`, and must not repeat a built-in name
+(`colorSchemeNames()`, `designNames()`). The built-in designs now include the themed `nature`,
+`cosmos`, `blueprint`, `notebook`, `cyberpunk`, `undersea`, `synthwave`, `parchment` and `artdeco`:
+an app that registered a design under one of these names has to rename it (startup fails with
+"already exists").
 
 **Trust.** Design CSS and element JavaScript run in the app's own page, with full access to it.
 Only register code you wrote or trust. Like streamlitd's own `static/` files, they are served
