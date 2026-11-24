@@ -324,6 +324,7 @@
     return "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">' + esc(icon) + "</text></svg>");
   }
   function setFavicon(icon) {
+    S.faviconSpec = icon || null;
     const href = icon ? iconHref(icon) : null;
     if (S.faviconHref === href) return;
     S.faviconHref = href;
@@ -2125,6 +2126,8 @@
     T.font = t.font;
     T.design = d;
     rerenderCharts();
+    // a :set/name: favicon is drawn in the primary color: redraw it in the new one
+    if (S.faviconSpec && S.faviconSpec[0] === ":") setFavicon(S.faviconSpec);
   }
   function rerenderCharts() {
     for (const k in S.roots) forEachNode(S.roots[k], (n) => {

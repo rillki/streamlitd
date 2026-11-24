@@ -192,7 +192,7 @@ and `labelVisibility: "visible" | "hidden" | "collapsed"`.
 |---|---|
 | `.streamlit/config.toml` | `.streamlitd/config.toml` (`.streamlit/config.toml` is read too) |
 | `[theme] base="dark" primaryColor=...` | same keys, plus `scheme = "ocean"` and `design = "terminal"` (see [Theming](theming.md)) |
-| (no equivalent) | `st.setTheme(design: "win95", scheme: "paper", mode: "dark")`: [8 design styles × 8 color schemes](theming.md) |
+| (no equivalent) | `st.setTheme(design: "win95", scheme: "paper", mode: "dark")`: [17 design styles × 8 color schemes](theming.md) |
 | `--theme.primaryColor=#f00` | `--theme.primaryColor=#f00` |
 | (no equivalent) | your own scheme/design: `registerColorScheme("acme", ...)`, `registerDesign(...)` or `[theme.schemes.acme]`, `[theme.designs.neon]` ([Extending](extending.md)) |
 | `--server.baseUrlPath=/x` | `--base-url-path /x` |

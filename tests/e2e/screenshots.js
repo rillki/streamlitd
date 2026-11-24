@@ -182,7 +182,8 @@ const only = process.env.ONLY; // ONLY=tutorial | data | themes | examples regen
   async function themeShots() {
   // design styles (streamlit scheme) and color schemes (streamlit design), light + dark;
   // tools/optimize_images.py builds the contact sheets
-  const designs = ["streamlit", "terminal", "retro", "win95", "xp", "brutalist", "material", "glass"];
+  const designs = ["streamlit", "terminal", "retro", "win95", "xp", "brutalist", "material", "glass",
+    "nature", "cosmos", "blueprint", "notebook", "cyberpunk", "undersea", "synthwave", "parchment", "artdeco"];
   const schemes = ["streamlit", "minimal", "ocean", "forest", "sunset", "finance", "solarized", "paper"];
   for (const design of designs) for (const mode of ["light", "dark"]) {
     p = await page("themes", "/", { appearance: look("streamlit", design, mode) });
@@ -196,7 +197,10 @@ const only = process.env.ONLY; // ONLY=tutorial | data | themes | examples regen
   }
   // a few design × scheme combinations, full page with the dialog open
   const combos = [["terminal", "solarized", "dark"], ["xp", "ocean", "light"], ["win95", "paper", "light"], ["retro", "sunset", "dark"],
-    ["brutalist", "minimal", "light"], ["glass", "finance", "dark"], ["material", "forest", "light"]];
+    ["brutalist", "minimal", "light"], ["glass", "finance", "dark"], ["material", "forest", "light"],
+    ["nature", "forest", "light"], ["cosmos", "ocean", "dark"], ["blueprint", "ocean", "light"], ["notebook", "paper", "light"],
+    ["cyberpunk", "sunset", "dark"], ["undersea", "ocean", "light"], ["synthwave", "sunset", "dark"], ["parchment", "paper", "light"],
+    ["artdeco", "finance", "dark"]];
   for (const [design, scheme, mode] of combos) {
     p = await page("themes", "/", { appearance: look(scheme, design, mode), height: 900 });
     await p.waitForSelector("[data-testid=st-vega-lite][data-rendered]");

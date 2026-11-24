@@ -1,6 +1,6 @@
 // Themed controls (assets/ui.js): combobox, multiselect, date, time and color pickers.
 const { test } = require("@playwright/test");
-const { open, rerun, expect, setColor } = require("./helpers");
+const { open, rerun, expect, setColor, designNames } = require("./helpers");
 
 const main = (page) => page.locator("#stRoot-0");
 const listbox = (page) => page.locator("#stPopups [role=listbox]").last();
@@ -141,7 +141,7 @@ test("popups are never clipped: dialog, sidebar, settings panel", async ({ page 
   await page.keyboard.press("Escape");
   await page.getByTestId("st-sidebar").getByRole("combobox", { name: "Design style" }).click();
   await onTop(listbox(page));
-  expect(await listbox(page).getByRole("option").count()).toBe(8);
+  expect(await listbox(page).getByRole("option").count()).toBe((await designNames(page)).length); // every design, none cut off
   await page.keyboard.press("Escape");
   // settings panel list stays open while the panel is open, and is fully visible
   await page.getByTestId("st-settings").click();

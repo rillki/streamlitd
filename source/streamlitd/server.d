@@ -337,7 +337,7 @@ private void serveAsset(HTTPServerRequest req, HTTPServerResponse res)
 	else if (name.endsWith(".woff2")) mime = "font/woff2";
 	else if (name.endsWith(".svg")) mime = "image/svg+xml";
 	else if (name.endsWith(".png")) mime = "image/png";
-	if (name.length > 7 && name[0 .. 7] == "vendor/")
+	if ((name.length > 7 && name[0 .. 7] == "vendor/") || (name.length > 6 && name[0 .. 6] == "fonts/"))
 		res.headers["Cache-Control"] = "public, max-age=86400";
 	else
 		res.headers["Cache-Control"] = "no-cache";

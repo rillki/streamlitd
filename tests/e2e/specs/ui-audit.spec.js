@@ -3,10 +3,12 @@
 const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const path = require("path");
-const { url, waitIdle } = require("./helpers");
+const { url, waitIdle, designNames } = require("./helpers");
 const { audit } = require("./audit");
 
-const designs = ["streamlit", "terminal", "retro", "win95", "xp", "brutalist", "material", "glass"];
+// every design the app offers (read from the app, so new designs are audited too)
+let designs;
+test.beforeAll(async ({ browser }) => { designs = await designNames(browser); });
 const outDir = path.join(__dirname, "..", "test-results");
 
 async function openWith(browser, app, look, viewport, path) {
@@ -71,7 +73,7 @@ test.describe.configure({ mode: "parallel" });
 
 for (const mode of ["light", "dark"]) {
   test(`design gallery: every design, ${mode}`, async ({ browser }) => {
-    test.setTimeout(240000);
+    test.setTimeout(540000);
     fs.mkdirSync(path.join(outDir, "ui-audit"), { recursive: true });
     const findings = [];
     for (const design of designs) {
@@ -84,22 +86,23 @@ for (const mode of ["light", "dark"]) {
   });
 }
 
-test("cross color schemes", async ({ browser }) => {
-  test.setTimeout(240000);
+// one test per scheme, so they run in parallel
+for (const scheme of ["solarized", "paper", "finance"]) test(`cross color schemes: ${scheme}`, async ({ browser }) => {
+  test.setTimeout(300000);
   const findings = [];
-  for (const scheme of ["solarized", "paper", "finance"]) for (const design of designs) for (const mode of ["light", "dark"]) {
+  for (const design of designs) for (const mode of ["light", "dark"]) {
     const page = await openWith(browser, "themes", { scheme, design, mode });
     findings.push(...(await audit(page, `${design}/${scheme}/${mode} / page`)));
     await page.getByTestId("st-settings").click();
     findings.push(...(await audit(page, `${design}/${scheme}/${mode} / settings`)));
     await page.context().close();
   }
-  report("schemes", findings);
+  report("schemes-" + scheme, findings);
   expect(findings, summary(findings)).toEqual([]);
 });
 
 test("phone viewport", async ({ browser }) => {
-  test.setTimeout(240000);
+  test.setTimeout(480000);
   const findings = [];
   for (const design of designs) {
     const page = await openWith(browser, "themes", { scheme: "streamlit", design, mode: "light" }, { width: 390, height: 844 });

@@ -218,8 +218,9 @@ fast.
 ```
 
 `setPageConfig` sets the browser tab title, the favicon and the wide layout. `setTheme`
-picks one of the [8 design styles](theming.md) (the UI's shape: terminal, retro, win95, XP,
-brutalist, material, glass, or the default) and one of the 8 color schemes, independently.
+picks one of the [17 design styles](theming.md) (the UI's shape: terminal, retro, win95, XP,
+brutalist, material, glass, themed ones such as notebook, blueprint or cosmos, or the default) and one of
+the 8 color schemes, independently.
 Viewers can also choose design, scheme and light/dark mode from the gear button in the top-right corner.
 
 ![XP design with the finance color scheme, dark mode](images/tutorial-dark.png)

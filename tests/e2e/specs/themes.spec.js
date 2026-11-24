@@ -1,10 +1,12 @@
 const { test } = require("@playwright/test");
-const { open, rerun, expect, pick } = require("./helpers");
+const { open, rerun, expect, pick, designNames, url } = require("./helpers");
 
 const cssVar = (page, name) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
 const side = (page) => page.getByTestId("st-sidebar");
 const html = (page) => page.locator("html");
-const designs = ["streamlit", "terminal", "retro", "win95", "xp", "brutalist", "material", "glass"];
+// the bundled web font a design loads (assets/fonts/), checked by actually loading it
+const fontLoads = (page, family) => page.evaluate(async (f) => (await document.fonts.load(`16px "${f}"`)).length > 0, family);
+const pseudo = (page, sel, which, prop) => page.locator(sel).first().evaluate((e, a) => getComputedStyle(e, a[0])[a[1]], [which, prop]);
 
 test("st.setTheme applies color scheme and mode", async ({ page }) => {
   await open(page, "themes");
@@ -30,7 +32,9 @@ test("custom override on top of a scheme", async ({ page }) => {
 });
 
 test("each design style changes the UI structure", async ({ page }) => {
+  test.setTimeout(90000);
   await open(page, "themes");
+  const designs = await designNames(page);
   const btn = () => page.getByRole("button", { name: "Secondary" });
   const style = (loc, prop) => loc.evaluate((e, p) => getComputedStyle(e)[p], prop);
   const probes = {
@@ -51,7 +55,53 @@ test("each design style changes the UI structure", async ({ page }) => {
     brutalist: async () => expect(await style(btn(), "borderTopWidth")).toBe("3px"),
     material: async () => expect(parseFloat(await style(btn(), "borderTopLeftRadius"))).toBeGreaterThan(100),
     glass: async () => expect(await style(page.locator("details.expander"), "backdropFilter")).toContain("blur"),
+    nature: async () => {
+      expect(await style(btn(), "borderTopLeftRadius")).toBe("18px");
+      expect(await cssVar(page, "--heading-font")).toContain("Alegreya");
+      expect(await fontLoads(page, "Alegreya")).toBe(true);
+      expect(await pseudo(page, "body", "::before", "maskImage")).toContain("svg");
+    },
+    cosmos: async () => {
+      expect(await pseudo(page, "body", "::before", "backgroundImage")).toContain("radial-gradient");
+      expect(await pseudo(page, "body", "::after", "animationName")).toBe("sd-twinkle");
+      expect(parseFloat(await style(btn(), "borderTopLeftRadius"))).toBeGreaterThan(100);
+    },
+    blueprint: async () => {
+      expect(await style(page.locator("body"), "backgroundImage")).toContain("linear-gradient");
+      expect(await cssVar(page, "--font")).toContain("monospace");
+      expect(await style(page.locator(".heading h1").first(), "textTransform")).toBe("uppercase");
+    },
+    notebook: async () => {
+      expect(await cssVar(page, "--font")).toContain("Caveat");
+      expect(await fontLoads(page, "Caveat")).toBe(true);
+      expect(await style(page.locator(".main-content"), "backgroundImage")).toContain("repeating-linear-gradient"); // ruled paper
+    },
+    cyberpunk: async () => {
+      expect(await style(btn(), "clipPath")).toContain("polygon");
+      expect(await cssVar(page, "--heading-font")).toContain("Russo One");
+      expect(await fontLoads(page, "Russo One")).toBe(true);
+    },
+    undersea: async () => {
+      expect(await style(page.locator(".main-content"), "backdropFilter")).toContain("blur");
+      expect(await pseudo(page, "body", "::after", "animationName")).toBe("sd-rise");
+    },
+    synthwave: async () => {
+      expect(await style(page.locator(".heading h1").first(), "webkitTextFillColor")).toBe("rgba(0, 0, 0, 0)"); // chrome gradient text
+      expect(await pseudo(page, "body", "::before", "borderTopLeftRadius")).toBe("50%"); // the sun
+    },
+    parchment: async () => {
+      expect(await pseudo(page, ".heading h1", "::after", "content")).toContain("❦");
+      expect(await fontLoads(page, "Alegreya")).toBe(true);
+    },
+    artdeco: async () => {
+      expect(await style(btn(), "clipPath")).toContain("polygon");
+      expect(await cssVar(page, "--heading-font")).toContain("Poiret One");
+      expect(await fontLoads(page, "Poiret One")).toBe(true);
+    },
   };
+  // every built-in design has a probe (a new design needs one here)
+  expect(designs.filter((d) => !probes[d])).toEqual([]);
+  expect(designs.length).toBe(17);
   for (const d of designs) {
     await rerun(page, () => pick(page, side(page).getByLabel("Design style"), d));
     await expect(html(page)).toHaveAttribute("data-design", d);
@@ -111,8 +161,9 @@ test("app can lock the appearance menu", async ({ page }) => {
 });
 
 test("every design stays usable: button, slider, form, tab, dialog", async ({ page }) => {
+  test.setTimeout(120000);
   await open(page, "themes");
-  for (const d of designs) {
+  for (const d of await designNames(page)) {
     await rerun(page, () => pick(page, side(page).getByLabel("Design style"), d));
     await rerun(page, () => page.getByRole("button", { name: "Primary", exact: true }).click());
     await rerun(page, async () => {
@@ -128,5 +179,24 @@ test("every design stays usable: button, slider, form, tab, dialog", async ({ pa
     await expect(dlg).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dlg).toBeHidden();
+  }
+});
+
+test("moving background art stops when the viewer asks for reduced motion", async ({ page }) => {
+  await open(page, "themes");
+  await rerun(page, () => pick(page, side(page).getByLabel("Design style"), "undersea"));
+  expect(await pseudo(page, "body", "::after", "animationName")).toBe("sd-rise");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await pseudo(page, "body", "::after", "animationName")).toBe("none");
+  await rerun(page, () => pick(page, side(page).getByLabel("Design style"), "terminal"));
+  expect(await pseudo(page, ".heading h1", "::after", "animationName")).toBe("none"); // the blinking cursor
+});
+
+test("bundled design fonts are served with a long cache", async ({ request }) => {
+  for (const f of ["caveat", "alegreya", "russo-one", "poiret-one"]) {
+    const r = await request.get(url("themes", `/static/fonts/${f}.woff2`));
+    expect(r.status()).toBe(200);
+    expect(r.headers()["content-type"]).toBe("font/woff2");
+    expect(r.headers()["cache-control"]).toContain("max-age");
   }
 });

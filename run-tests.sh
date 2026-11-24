@@ -33,6 +33,8 @@ done
 # :material/factory: (icon! in the app) is
 grep -a -q -- "M140-80q-24.75 0-42.37-17.63Q80-115.25 80-140v-381" tests/default-build/default-build || { echo "icon! did not embed :material/factory:"; exit 1; }
 echo "ok: no Swagger UI, Plotly, Leaflet or unused icons; the icon! icon is in"
+( cd tests/default-build && dub test --compiler="$DC" -q ) >"$log" 2>&1 || { grep -E "Error|Assertion|FAILED" "$log" | grep -v Deprecation | tail -20; echo "tests/default-build: dub test failed"; exit 1; }
+echo "ok: plotlyChart and map without their build options show an error and the app runs on"
 
 echo "== doc snippets =="
 DC="$DC" python3 tools/check_doc_snippets.py || exit 1

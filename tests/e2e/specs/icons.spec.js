@@ -1,7 +1,7 @@
 // SVG icons (":material/name:"): rendered with a mask in the text color, served by the app,
 // in Markdown labels, navigation, the header and built-in elements; unknown icons are 404.
 const { test } = require("@playwright/test");
-const { open, expect, url } = require("./helpers");
+const { open, rerun, expect, url, pick } = require("./helpers");
 
 // the icon's mask URL as the browser resolved it, and its colors
 const iconInfo = (loc) => loc.evaluate((e) => {
@@ -65,4 +65,12 @@ test("feedback thumbs and faces are icons", async ({ page }) => {
   const thumbs = page.locator(".fb-thumbs .choice");
   await expect(thumbs).toHaveCount(2);
   await expect(thumbs.nth(1).locator('.sd-icon[data-icon="material/thumb_up"]')).toHaveCount(1);
+});
+
+test("an icon favicon follows the color scheme", async ({ page }) => {
+  await open(page, "themes"); // icon: ":material/palette:"
+  const fav = () => page.locator("link[rel=icon]").first().getAttribute("href");
+  await expect.poll(fav).toMatch(/\/material\/palette\.svg\?fill=%23ff4b4b$/i);
+  await rerun(page, () => pick(page, page.getByTestId("st-sidebar").getByLabel("Color scheme"), "ocean"));
+  await expect.poll(fav).toMatch(/\/material\/palette\.svg\?fill=%230068c9$/i);
 });

@@ -117,7 +117,7 @@ Comboboxes are `getByRole("combobox", { name })`, their options `#stPopups [role
 
 ### UI audit
 
-`tests/e2e/specs/ui-audit.spec.js` opens the design gallery in every design style × light/dark (plus three
+`tests/e2e/specs/ui-audit.spec.js` opens the design gallery in every design style the app offers × light/dark (plus three
 other color schemes, a 390 px phone viewport and the other example apps, including the top navigation with an
 open section menu, a report page with breadcrumbs, menu button and pagination, and the widgets' **More** tab
 with the tree select and the date-range calendar open). In each state it checks:
@@ -136,7 +136,15 @@ Findings fail the test and are written to `test-results/ui-audit-*.md` / `.json`
 failing states in `test-results/ui-audit/`. The checker (`specs/audit.js`) can be used from any spec:
 `const findings = await audit(page, "state name");`.
 
-Run everything (unit, e2e and doc snippets) with:
+Run everything with `run-tests.sh`. In order, it runs:
+- the library's unit tests;
+- the unit tests of the larger examples;
+- the default-build check: `tests/default-build` is built without dub versions, and its binary must
+  not contain Swagger UI, Plotly, Leaflet or icons the app doesn't use; its `dub test` checks that
+  `st.plotlyChart` and `st.map` show an error naming the missing [build option](configuration.md#build-options-dub-versions);
+- the doc snippets;
+- the end-to-end tests;
+- the load test.
 
 ```sh
 ./run-tests.sh

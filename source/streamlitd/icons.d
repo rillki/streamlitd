@@ -244,9 +244,12 @@ package string iconResponse(string set, string file, string fill)
 		|| fill.all!isAlphaNum);
 	if (okFill)
 	{
+		import std.algorithm : canFind;
 		import std.string : indexOf;
 		auto at = svg.indexOf("<svg");
-		if (at >= 0)
+		auto end = at < 0 ? -1 : svg[at .. $].indexOf('>');
+		// an icon whose root already sets fill keeps it (a second attribute would be invalid XML)
+		if (end > 0 && !svg[at .. at + end].canFind("fill="))
 			svg = svg[0 .. at + 4] ~ ` fill="` ~ fill ~ `"` ~ svg[at + 4 .. $];
 	}
 	return svg;
@@ -302,12 +305,18 @@ unittest
 	// app icons: checked
 	registerIcon("acme/dot", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>`);
 	assert(hasIcon(":acme/dot:"));
+	import std.algorithm : canFind;
 	import std.exception : assertThrown;
 	assertThrown(registerIcon("acme/x", `<svg onload="alert(1)"/>`));
 	assertThrown(registerIcon("acme/x", `<svg><script>alert(1)</script></svg>`));
 	assertThrown(registerIcon("acme/x", `<svg><image href="https://evil/x.png"/></svg>`));
 	assertThrown(registerIcon("acme/x", `<div/>`));
 	assertThrown(registerIcon("Acme/x", `<svg/>`));
+	// ?fill= on an icon whose root has its own fill: left as it is
+	registerIcon("acme/teal", `<svg xmlns="http://www.w3.org/2000/svg" fill="teal" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>`);
+	auto teal = iconResponse("acme", "teal.svg", "#ff0000");
+	assert(!teal.canFind("#ff0000") && teal.canFind(`fill="teal"`));
+	assert(iconResponse("acme", "dot.svg", "#ff0000").canFind(`<svg fill="#ff0000"`));
 	assert(svgProblem(`<?xml version="1.0"?><svg><use href="#a"/><path style="fill:url(#g)"/></svg>`) is null);
 	assert(svgProblem(`<svg><a xlink:href="javascript:alert(1)"/></svg>`) !is null);
 }

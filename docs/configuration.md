@@ -33,7 +33,8 @@ imageSources = []            # with externalImages = false: extra image origins,
 slowRunWarningMs = 1000      # --slow-run-warning-ms: log runs that hold a thread this long (0 = off)
 
 [theme]
-design = "streamlit"         # --design: streamlit, terminal, retro, win95, xp, brutalist, material, glass
+design = "streamlit"         # --design: streamlit, terminal, retro, win95, xp, brutalist, material, glass,
+                             # nature, cosmos, blueprint, notebook, cyberpunk, undersea, synthwave, parchment, artdeco
 scheme = "streamlit"         # --color-scheme (alias --theme): streamlit, minimal, ocean, forest, sunset, finance, solarized, paper
                              #   (`preset` is accepted as an old name for `scheme`)
 mode = "auto"                # --theme-mode: auto | light | dark   (Streamlit's `base` is accepted too)

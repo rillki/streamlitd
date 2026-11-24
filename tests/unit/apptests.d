@@ -1589,3 +1589,42 @@ unittest
 	assert(lenA == 4 && lenB == 3, [lenA, lenB].to!string);
 	assert(cacheData!sharedFrame("x") !is cacheData!sharedFrame("x"));
 }
+
+// ---------------------------------------------------------------- icons
+
+private __gshared string g_iconFile;
+
+void iconsApp(St st)
+{
+	st.badge("file", g_iconFile);
+	st.badge("emoji", "🚀");
+	st.badge("named", ":material/home:");
+	st.emptyState("Nothing");
+	st.copyButton("x");
+	st.rerunButton();
+	st.feedback("thumbs");
+}
+
+unittest
+{
+	import std.file : tempDir, write, remove;
+	import std.path : buildPath;
+	g_iconFile = buildPath(tempDir, "streamlitd-icon-test.svg");
+	write(g_iconFile, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>`);
+	scope (exit) remove(g_iconFile);
+	auto at = new AppTest(&iconsApp).run();
+	assert(at.lastStatus == RunStatus.ok);
+	auto badges = at.elements("badge");
+	// a local file is served by the app; emoji and :set/name: icons pass through
+	assert(badges[0]["icon"].get!string.startsWith("_media/"), badges[0]["icon"].toString);
+	assert(badges[1]["icon"].get!string == "🚀");
+	assert(badges[2]["icon"].get!string == ":material/home:");
+	// the built-in defaults are icons, not emoji
+	assert(at.elements("empty_state")[0]["icon"].get!string == ":material/inbox:");
+	assert(at.elements("copy_button")[0]["icon"].get!string == ":material/content_copy:");
+	assert(at.elements("rerun_button")[0]["icon"].get!string == ":material/refresh:");
+	auto fb = at.elements("feedback")[0]["options"];
+	assert(fb[0].get!string == ":material/thumb_down:" && fb[1].get!string == ":material/thumb_up:");
+	foreach (n; [":material/inbox:", ":material/content_copy:", ":material/refresh:", ":material/thumb_up:"])
+		assert(hasIcon(n), n);
+}

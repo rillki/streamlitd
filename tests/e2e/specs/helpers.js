@@ -11,7 +11,8 @@ async function open(page, app, p = "/") {
 
 /** Wait until at least `n` runs finished and nothing is running. */
 async function waitIdle(page, n) {
-  await page.waitForFunction((n) => +(document.body.dataset.runs || 0) >= n && document.body.dataset.running === "0", n);
+  // document.body is null for a moment while a navigation (e.g. after a login) loads the page
+  await page.waitForFunction((n) => !!document.body && +(document.body.dataset.runs || 0) >= n && document.body.dataset.running === "0", n);
 }
 
 /** Run an action and wait for the rerun it triggers to finish. */
@@ -19,6 +20,19 @@ async function rerun(page, action) {
   const before = await page.evaluate(() => +(document.body.dataset.runs || 0));
   await action();
   await waitIdle(page, before + 1);
+}
+
+/** The names of all design styles, in menu order, as the app sends them (the settings menu's
+ *  preview cards). `target` is a page that shows an app, or a browser (then the themes app is opened). */
+async function designNames(target) {
+  const read = (pg) => pg.evaluate(() => [...document.querySelectorAll("[data-design-card]")].map((b) => b.dataset.designCard));
+  if (target.goto) return read(target);
+  const ctx = await target.newContext();
+  const pg = await ctx.newPage();
+  await open(pg, "themes");
+  const names = await read(pg);
+  await ctx.close();
+  return names;
 }
 
 /** Locate a widget container by its label. */
@@ -63,4 +77,4 @@ async function setColor(page, label, hex) {
   await field.press("Enter");
 }
 
-module.exports = { url, open, waitIdle, rerun, widget, expect, pick, pickMany, optionIn, setDate, setTime, setColor };
+module.exports = { url, open, waitIdle, rerun, widget, expect, pick, pickMany, optionIn, setDate, setTime, setColor, designNames };

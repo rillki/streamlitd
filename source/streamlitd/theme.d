@@ -129,6 +129,11 @@ enum fontRetro = `"Press Start 2P", "VT323", "Courier New", Courier, "Liberation
 enum fontWin95 = `Tahoma, "MS Sans Serif", "Microsoft Sans Serif", Geneva, Verdana, "DejaVu Sans", sans-serif`;
 enum fontXp = `Tahoma, "Segoe UI", Verdana, "DejaVu Sans", sans-serif`;
 enum fontMaterial = `Roboto, "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif`;
+// bundled with streamlitd (assets/fonts/, tools/gen_fonts.py): served by the app, so these look the same everywhere
+enum fontHand = `"Caveat", "Segoe Print", "Bradley Hand", "Noteworthy", "Comic Sans MS", cursive`;
+enum fontStory = `"Alegreya", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif`;
+enum fontDisplay = `"Russo One", "Arial Black", "Segoe UI Black", Impact, sans-serif`;
+enum fontDeco = `"Poiret One", "Century Gothic", Futura, "Avenir Next", sans-serif`;
 
 /// All design styles, in menu order: the built-in ones (the first is the default), then the
 /// app's own (`registerDesign`, `[theme.designs.<name>]`).
@@ -172,6 +177,26 @@ DesignStyle[] builtinDesigns()
 		d("brutalist", "Brutalist", "Thick borders, hard shadows, bold uppercase headings", null, "0", 3, 0),
 		d("material", "Material", "Pill buttons, filled inputs, elevated cards", fontMaterial, "12px", 2.5, 4),
 		d("glass", "Glass", "Translucent blurred panels over a soft gradient backdrop", null, "16px", 2.5, 6),
+		d("nature", "Nature", "Botanical: leaf patterns and drifting leaves, organic corners, moss-tinted panels, book-serif headings",
+			null, "14px", 2.5, 6, null, fontStory),
+		d("cosmos", "Cosmos", "Deep space: a twinkling starfield and nebula glow, orbit rings, glowing focus (a dawn sky in light mode)",
+			null, "10px", 2, 3),
+		d("blueprint", "Blueprint", "Architect's drawing: grid paper, thin line work, registration marks, dimension lines, title blocks",
+			fontMono, "0", 1.25, 0, [4.0, 4.0], fontMono, fontMono),
+		d("notebook", "Notebook", "Notes and sketches: ruled paper, handwriting, hand-drawn boxes, tape strips, highlighter headings",
+			fontHand, "4px", 2.5, 2, [1.0, 4.0], fontHand),
+		// "cyberpunk", not "neon": examples/custom and the extending docs register their own "neon"
+		d("cyberpunk", "Cyberpunk (neon)", "Neon city: glowing tube edges, clipped corners, a scan grid, flickering display headings",
+			null, "0", 2.5, 0, null, fontDisplay),
+		// "undersea", not "ocean": that is a color scheme already
+		d("undersea", "Undersea", "Underwater: depth gradient with light caustics, rising bubbles, wave edges, sea-glass inputs",
+			null, "18px", 2.5, 8),
+		d("synthwave", "Synthwave", "80s sunset: a striped sun over a moving grid horizon, chrome headings, magenta and cyan glow",
+			null, "4px", 2.5, 0, null, fontDisplay),
+		d("parchment", "Parchment", "Fantasy scroll: aged paper, deckled edges, ornaments, drop caps and wax-seal badges",
+			fontStory, "3px", 2, 0, [1.0, 3.0], fontStory),
+		d("artdeco", "Art Deco", "1920s: gold double lines, stepped corners, sunburst fans, symmetric ornaments",
+			null, "0", 1.5, 0, null, fontDeco),
 	];
 	return cache;
 }
@@ -611,7 +636,13 @@ unittest
 	Theme old;
 	old.preset = "paper"; // deprecated alias
 	assert(old.scheme == "paper" && old.preset == "paper");
-	assert(builtinDesigns().length == 8 && designStyles()[0].name == "streamlit");
+	assert(builtinDesigns().length == 17 && designStyles()[0].name == "streamlit");
+	// the themed designs and the bundled fonts they force
+	foreach (n; ["nature", "cosmos", "blueprint", "notebook", "cyberpunk", "undersea", "synthwave", "parchment", "artdeco"])
+		assert(findDesign(n) !is null && findDesign(n).baseRadius !is null, n);
+	assert(findDesign("notebook").font == fontHand && findDesign("parchment").headingFont == fontStory);
+	assert(findDesign("cyberpunk").headingFont == fontDisplay && findDesign("cyberpunk").font is null);
+	assert(findDesign("artdeco").headingFont == fontDeco && findDesign("blueprint").gridDash == [4.0, 4.0]);
 	foreach (dsn; builtinDesigns())
 		assert(dsn.label.length && dsn.description.length, dsn.name);
 	assert(findDesign("terminal").font == fontTerminal && findDesign("streamlit").font is null);

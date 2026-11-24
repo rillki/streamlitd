@@ -159,12 +159,19 @@ in, so `gen_assets.py` keeps it in a separate list. Their licenses are listed in
 [`assets/vendor/licenses/README.md`](../assets/vendor/licenses/README.md). After adding or
 updating files there, run `python3 tools/gen_assets.py`.
 
+The web fonts of the themed design styles (Caveat, Alegreya, Russo One, Poiret One) are in
+`assets/fonts/`: Latin and Cyrillic subsets made by `tools/gen_fonts.py` from the google/fonts
+repository, under the SIL Open Font License (also listed there). `designs.css` declares them with
+`@font-face`, and the server sends them with a long cache lifetime.
+
 ## Repository tools
 
 | Tool | Purpose |
 |---|---|
 | `run-tests.sh` | unit tests, e2e tests and doc snippet compilation |
 | `tools/gen_assets.py` | regenerate the embedded asset list |
+| `tools/gen_icons.py` | regenerate the bundled Material Symbols (`assets/icons/material/`) |
+| `tools/gen_fonts.py` | subset the design fonts into `assets/fonts/` |
 | `tools/gen_favicon.js` + `tools/gen_favicon.py` | render `assets/favicon.svg` to the PNG / Apple touch / `.ico` favicons |
 | `tools/gen_api_docs.py` | regenerate `docs/api-reference.md` |
 | `tools/check_doc_snippets.py` | compile every D snippet in `docs/` and check links |

@@ -39,14 +39,17 @@ dub run                          # → http://localhost:8501
 | ![Layout](docs/images/layout.png) **Layout**: columns, tabs, expanders, containers, popovers | ![Login](docs/images/login.png) **Login**: password users and OIDC single sign-on |
 | ![Controls](docs/images/controls.png) **Themed controls**: searchable selects, calendar, time list and color picker (no native browser pop-ups) | ![win95 × paper](docs/images/combo-win95-paper-light.png) Design × scheme: `win95` × `paper` |
 
-**8 design styles × 8 color schemes × light/dark** ([theming](docs/theming.md)): streamlit, terminal, retro,
-win95, XP, brutalist, material and glass, each usable with any color scheme:
+**17 design styles × 8 color schemes × light/dark** ([theming](docs/theming.md)): streamlit, terminal, retro,
+win95, XP, brutalist, material and glass, plus themed designs with background art and effects (nature, cosmos,
+blueprint, notebook, cyberpunk, undersea, synthwave, parchment and art deco), each usable with any color scheme:
 
 ![Design styles](docs/images/designs-light.png)
 
 | | |
 |---|---|
 | ![terminal × solarized](docs/images/combo-terminal-solarized-dark.png) `terminal` × `solarized`, dark | ![win95 × paper](docs/images/combo-win95-paper-light.png) `win95` × `paper` |
+| ![cosmos × ocean](docs/images/combo-cosmos-ocean-dark.png) `cosmos` × `ocean`, dark | ![notebook × paper](docs/images/combo-notebook-paper-light.png) `notebook` × `paper` |
+| ![blueprint × ocean](docs/images/combo-blueprint-ocean-light.png) `blueprint` × `ocean` | ![synthwave × sunset](docs/images/combo-synthwave-sunset-dark.png) `synthwave` × `sunset`, dark |
 
 ## Features
 
@@ -63,7 +66,8 @@ win95, XP, brutalist, material and glass, each usable with any color scheme:
     and grouped columns), totals rows, row/cell selection and tree rows (`groupBy`).
   - **Editing and charts:** a data editor with typed column editors; Vega-Lite charts, Plotly,
     maps, images, audio, video.
-- **Theming:** 8 design styles (terminal, retro, win95, XP, brutalist, material, glass, streamlit) ×
+- **Theming:** 17 design styles (streamlit, terminal, retro, win95, XP, brutalist, material, glass, and the
+  themed nature, cosmos, blueprint, notebook, cyberpunk, undersea, synthwave, parchment and art deco) ×
   8 color schemes × light/dark, custom colors and fonts (Streamlit-compatible `[theme]` keys), and a
   viewer appearance menu.
 - **Production:**
