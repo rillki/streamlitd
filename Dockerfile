@@ -1,32 +1,39 @@
-# Build and run a streamlitd app in a container.
-#   docker build --build-arg APP=examples/prod -t my-streamlitd-app .
-#   docker run -p 8501:8501 my-streamlitd-app
-# APP is the directory of the dub project to build (its dub.json depends on streamlitd). The build
-# context must contain both the app and streamlitd (see docs/deployment.md#3-docker).
+# Build and run a streamlitd app in a container (docs/docker.md).
+#
+# Your own app (streamlitd from the dub registry): put this file next to your dub.json, then
+#   docker build -t myapp .
+#   docker run -p 8501:8501 myapp
+# In the streamlitd repository (or with a path dependency), build from the folder that holds both and
+# name the app folder:
+#   docker build --build-arg APP=examples/prod -t sales-dashboard .
+#
+# The build stage uses a curated D image (https://github.com/kirillsaidov/dlang-docker): Ubuntu 24.04
+# with LDC (or DMD: the ...:dmd-* tags) and dub from install.sh. Pin a tag for repeatable builds, e.g.
+#   docker build --build-arg DLANG_IMAGE=kirillsaidov/dlang:ldc2-2.114.0 ...
+ARG DLANG_IMAGE=kirillsaidov/dlang:ldc2-latest
 
-FROM ubuntu:24.04 AS build
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        ldc dub gcc libc6-dev libssl-dev zlib1g-dev ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+FROM ${DLANG_IMAGE} AS build
 WORKDIR /src
 COPY . .
-ARG APP=examples/hello
+ARG APP=.
 # /app-bin: the executable; /app-data: the app folder's run-time files (config.toml and the files it
 # names, such as a favicon, CSS or element scripts; data files), without sources, build output and
 # secrets
-RUN cd "$APP" && dub build --compiler=ldc2 --build=release \
-    && bin="$(dub describe --compiler=ldc2 --data=target-path --data-list | head -1)$(dub describe --compiler=ldc2 --data=target-name --data-list | head -1)" \
+RUN DC="${D_COMPILER:-ldc2}" && cd "$APP" && dub build --compiler="$DC" --build=release \
+    && bin="$(dub describe --compiler="$DC" --data=target-path --data-list | head -1)$(dub describe --compiler="$DC" --data=target-name --data-list | head -1)" \
     && cp "$bin" /app-bin \
     && mkdir -p /app-data \
     && tar -cf - --exclude=./source --exclude=./.dub --exclude='*.d' --exclude=./dub.json --exclude=./dub.sdl \
         --exclude=./dub.selections.json --exclude="./$(basename "$bin")" --exclude='secrets.toml' \
-        --exclude='users.json' --exclude='auth_secret' . | tar -C /app-data -xf - \
+        --exclude='users.json' --exclude='auth_secret' --exclude=./Dockerfile --exclude=./.dockerignore \
+        --exclude=./.git --exclude=./.gitignore . | tar -C /app-data -xf - \
     && mkdir -p /app-data/.streamlitd \
     && chmod -R u=rwX,go=rX /app-data
 
 FROM ubuntu:24.04
+# the binary links Phobos statically (LDC from install.sh does by default): it only needs OpenSSL and zlib
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        libphobos2-ldc-shared106 libssl3 zlib1g ca-certificates \
+        libssl3 zlib1g ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --home /app app
 WORKDIR /app

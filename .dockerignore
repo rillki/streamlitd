@@ -1,5 +1,12 @@
 # Not sent to `docker build`: build output, test tooling, secrets and the examples' local user stores.
+.git
 .dub
+*.a
+*.o
+streamlitd-test-*
+# local scratch files (as in .gitignore)
+__*
+.__*
 **/.dub
 *-test-application
 *-test-library

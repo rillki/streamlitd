@@ -30,7 +30,7 @@ streamlitd is on the [dub registry](https://code.dlang.org/packages/streamlitd):
 ```sh
 dub init -n myapp        # a new executable project: dub.json and source/app.d
 cd myapp
-dub add streamlitd       # adds the latest streamlitd to dub.json ("streamlitd": "~>1.1.0")
+dub add streamlitd       # adds the latest release to dub.json ("streamlitd": "~>X.Y.Z")
 ```
 
 `-n` takes dub's defaults without asking questions. dub downloads streamlitd and vibe.d on the first
@@ -133,3 +133,4 @@ myapp/
 - Build a real dashboard in the [tutorial](tutorial.md).
 - Read a larger app: [Example apps](examples.md) shows five, and how to split an app into modules.
 - Coming from Python? Keep the [cheat sheet](cheatsheet.md) open.
+- Ship it: [Deployment](deployment.md) and [Docker](docker.md).

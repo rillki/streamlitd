@@ -115,7 +115,7 @@ blueprint, notebook, cyberpunk, undersea, synthwave, parchment and art deco), ea
 | [Elements & widgets](docs/elements-and-widgets.md) · [More elements](docs/more-elements.md) · [Layout](docs/layout.md) · [Navigation](docs/navigation.md) | building pages |
 | [Data & tables](docs/data-and-tables.md) · [Charts & media](docs/charts-and-media.md) · [Icons](docs/icons.md) · [Theming](docs/theming.md) | data, charts and looks |
 | [Custom UI elements](docs/custom-elements.md) · [Iframe components](docs/custom-components.md) · [Extending](docs/extending.md) · [JSON API endpoints](docs/api-endpoints.md) | your own widgets, schemes, designs and endpoints |
-| [Configuration](docs/configuration.md) · [Deployment](docs/deployment.md) · [Authentication](docs/authentication.md) · [Custom user stores](docs/custom-user-stores.md) · [Security & performance](docs/security-and-performance.md) · [Testing](docs/testing.md) | running in production |
+| [Configuration](docs/configuration.md) · [Deployment](docs/deployment.md) · [Docker](docs/docker.md) · [Authentication](docs/authentication.md) · [Custom user stores](docs/custom-user-stores.md) · [Security & performance](docs/security-and-performance.md) · [Testing](docs/testing.md) | running in production |
 | [Porting from Python](docs/porting-from-python.md) · [Cheat sheet](docs/cheatsheet.md) · [API reference](docs/api-reference.md) · [Troubleshooting](docs/troubleshooting.md) | reference |
 | [Architecture](docs/architecture.md) · [Contributing](docs/contributing.md) | for contributors |
 

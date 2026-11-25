@@ -50,14 +50,15 @@ server: `[map] tileUrl = "https://tiles.internal/{z}/{x}/{y}.png"`.
 
 ### The container stops at startup: "favicon file not found" (or a CSS / script file)
 `config.toml` names a file (`[server] favicon`, a design's `css`, an element's `js`) that isn't in
-the image. The repository's [`Dockerfile`](../Dockerfile) copies the app folder's files; with your
-own Dockerfile, copy them too. Paths are relative to the working directory (`/app`).
+the image. The repository's [`Dockerfile`](../Dockerfile) copies the app folder's files, so keep them
+inside the app folder and out of `.dockerignore`; with your own Dockerfile, copy them too. Paths are
+relative to the working directory (`/app`). More in [Docker](docker.md#when-something-goes-wrong).
 
 ### "Permission denied" for `.streamlitd/auth_secret` or `users.json`
 With an `[auth]` section the app writes `.streamlitd/auth_secret` (unless `cookie_secret` is set) and,
 with sign-up, `.streamlitd/users.json`. The user the app runs as must be able to write there: under
 systemd add the folder to `ReadWritePaths`, in Docker keep it on a volume owned by the app user
-([Deployment](deployment.md#3-docker)).
+([Docker](docker.md)).
 
 ### An environment variable "doesn't work"
 On/off settings take `true`/`false`, `1`/`0`, `yes`/`no` or `on`/`off`; anything else stops the app

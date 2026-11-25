@@ -40,7 +40,8 @@ every interaction. You get a single self-contained binary that serves the web UI
 | Guide | What it covers |
 |---|---|
 | [Configuration](configuration.md) | `config.toml`, environment variables, command-line flags, build options (Plotly, maps, API docs), `secrets.toml` |
-| [Deployment](deployment.md) | release builds, systemd, Docker and docker-compose, reverse proxies, health checks, scaling |
+| [Deployment](deployment.md) | release builds, systemd, reverse proxies, health checks, scaling |
+| [Docker](docker.md) | the Dockerfile, volumes for secrets and accounts, docker-compose |
 | [Authentication](authentication.md) | sign-up with automatic password hashing, roles, admin panel, account page, invites, login limits, CLI user commands, users in secrets.toml, OIDC single sign-on (Google, Entra ID, Keycloak…), `st.user` |
 | [Custom user stores](custom-user-stores.md) | keep the accounts in your own database |
 | [Security and performance](security-and-performance.md) | threads and blocking calls, data shared between users, user text in Markdown, blocking external images, a checklist for shared apps |
