@@ -383,7 +383,8 @@ mixin template Widgets()
 		return res;
 	}
 
-	/// `st.slider` (int)
+	/// `st.slider` (int). `format` is printf-style, as in Streamlit: `%d`, `%.1f`, `%,.0f` (thousands
+	/// separators), `%+d` (sign), `%e`; `%%` is a percent sign, e.g. `format: "%d%%"` shows `40%`.
 	int slider(string label, int minValue, int maxValue, int value, int step = 1, string key = null,
 		string help = null, void delegate() onChange = null, bool disabled = false, string format = null,
 		string labelVisibility = "visible")
@@ -392,7 +393,7 @@ mixin template Widgets()
 			labelVisibility);
 	}
 
-	/// `st.slider` (long)
+	/// `st.slider` (long); `format` as for the int slider.
 	long slider(string label, long minValue, long maxValue, long value, long step = 1, string key = null,
 		string help = null, void delegate() onChange = null, bool disabled = false, string format = null,
 		string labelVisibility = "visible")
@@ -401,7 +402,7 @@ mixin template Widgets()
 			labelVisibility);
 	}
 
-	/// `st.slider` (double)
+	/// `st.slider` (double); `format` as for the int slider (e.g. `"%.2f"`, `"%.0f%%"`).
 	double slider(string label, double minValue, double maxValue, double value, double step = 0.01,
 		string key = null, string help = null, void delegate() onChange = null, bool disabled = false,
 		string format = null, string labelVisibility = "visible")
@@ -410,7 +411,7 @@ mixin template Widgets()
 			labelVisibility);
 	}
 
-	/// `st.slider` with an int range `[low, high]`.
+	/// `st.slider` with an int range `[low, high]`; `format` as for the int slider.
 	int[2] slider(string label, int minValue, int maxValue, int[2] value, int step = 1, string key = null,
 		string help = null, void delegate() onChange = null, bool disabled = false, string format = null,
 		string labelVisibility = "visible")
@@ -419,7 +420,7 @@ mixin template Widgets()
 			labelVisibility);
 	}
 
-	/// `st.slider` with a double range `[low, high]`.
+	/// `st.slider` with a double range `[low, high]`; `format` as for the int slider.
 	double[2] slider(string label, double minValue, double maxValue, double[2] value, double step = 0.01,
 		string key = null, string help = null, void delegate() onChange = null, bool disabled = false,
 		string format = null, string labelVisibility = "visible")
@@ -475,7 +476,8 @@ mixin template Widgets()
 		}, onChange, p);
 	}
 
-	/// `st.number_input` (double)
+	/// `st.number_input` (double). `format` is printf-style; the field holds a plain number, so only
+	/// its number part is used (the precision of `"%.2f"`), without text or separators.
 	double numberInput(string label, double value = 0, double minValue = -double.infinity,
 		double maxValue = double.infinity, double step = 0.01, string key = null, string help = null,
 		void delegate() onChange = null, bool disabled = false, string format = null,
@@ -485,7 +487,7 @@ mixin template Widgets()
 			format, placeholder, labelVisibility);
 	}
 
-	/// `st.number_input` (int) — chosen when `value` is an int.
+	/// `st.number_input` (int) — chosen when `value` is an int; `format` as for the double one.
 	int numberInput(string label, int value, double minValue = -double.infinity,
 		double maxValue = double.infinity, int step = 1, string key = null, string help = null,
 		void delegate() onChange = null, bool disabled = false, string format = null,

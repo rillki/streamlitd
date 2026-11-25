@@ -362,37 +362,37 @@ T[] multiselectOf(T)(string label, T[] options, T[] default_ = null, string key 
 ```d
 int slider(string label, int minValue, int maxValue, int value, int step = 1, string key = null, string help = null, void delegate() onChange = null, bool disabled = false, string format = null, string labelVisibility = "visible")
 ```
-`st.slider` (int)
+`st.slider` (int). `format` is printf-style, as in Streamlit: `%d`, `%.1f`, `%,.0f` (thousands separators), `%+d` (sign), `%e`; `%%` is a percent sign, e.g. `format: "%d%%"` shows `40%`.
 
 ```d
 long slider(string label, long minValue, long maxValue, long value, long step = 1, string key = null, string help = null, void delegate() onChange = null, bool disabled = false, string format = null, string labelVisibility = "visible")
 ```
-`st.slider` (long)
+`st.slider` (long); `format` as for the int slider.
 
 ```d
 double slider(string label, double minValue, double maxValue, double value, double step = 0.01, string key = null, string help = null, void delegate() onChange = null, bool disabled = false, string format = null, string labelVisibility = "visible")
 ```
-`st.slider` (double)
+`st.slider` (double); `format` as for the int slider (e.g. `"%.2f"`, `"%.0f%%"`).
 
 ```d
 int[2] slider(string label, int minValue, int maxValue, int[2] value, int step = 1, string key = null, string help = null, void delegate() onChange = null, bool disabled = false, string format = null, string labelVisibility = "visible")
 ```
-`st.slider` with an int range `[low, high]`.
+`st.slider` with an int range `[low, high]`; `format` as for the int slider.
 
 ```d
 double[2] slider(string label, double minValue, double maxValue, double[2] value, double step = 0.01, string key = null, string help = null, void delegate() onChange = null, bool disabled = false, string format = null, string labelVisibility = "visible")
 ```
-`st.slider` with a double range `[low, high]`.
+`st.slider` with a double range `[low, high]`; `format` as for the int slider.
 
 ```d
 double numberInput(string label, double value = 0, double minValue = -double.infinity, double maxValue = double.infinity, double step = 0.01, string key = null, string help = null, void delegate() onChange = null, bool disabled = false, string format = null, string placeholder = null, string labelVisibility = "visible")
 ```
-`st.number_input` (double)
+`st.number_input` (double). `format` is printf-style; the field holds a plain number, so only its number part is used (the precision of `"%.2f"`), without text or separators.
 
 ```d
 int numberInput(string label, int value, double minValue = -double.infinity, double maxValue = double.infinity, int step = 1, string key = null, string help = null, void delegate() onChange = null, bool disabled = false, string format = null, string placeholder = null, string labelVisibility = "visible")
 ```
-`st.number_input` (int) — chosen when `value` is an int.
+`st.number_input` (int) — chosen when `value` is an int; `format` as for the double one.
 
 ```d
 string textInput(string label, string value = "", size_t maxChars = 0, string key = null, string type = "default", string help = null, void delegate() onChange = null, string placeholder = null, bool disabled = false, string labelVisibility = "visible")
@@ -674,7 +674,7 @@ DataFrame dataEditor(DataFrame df, string key = null, string numRows = "fixed", 
 
 Source: [`source/streamlitd/columnconfig.d`](../source/streamlitd/columnconfig.d)
 
-See [Data & charts](data-and-charts.md#column-configuration-totals-and-colours).
+See [Data and tables](data-and-tables.md#column-configuration-totals-and-colours).
 
 #### `struct ColumnConfig`
 How one column is shown (and edited). Make one with the static functions (`ColumnConfig.number`, `ColumnConfig.date`, ...); every argument is optional.
@@ -928,7 +928,7 @@ Page navigation(Page[] pages, string position = "sidebar", string sections = "he
 ```d
 void switchPage(string page)
 ```
-`st.switch_page` — switch to another page (by url path or title) and rerun.
+`st.switch_page` — switch to another page and rerun. `page` is a page's url path (`"config"`) or its title (`"Settings"`); anything else is turned into a url path (`"My page"` → `"my-page"`).
 
 ```d
 void pageLink(string urlPath, string label, string icon = null)
@@ -1032,7 +1032,7 @@ Render a declared component (prefer `Component.opCall`).
 
 Source: [`source/streamlitd/extensions.d`](../source/streamlitd/extensions.d)
 
-See [Extending streamlitd](extending.md).
+See [Custom UI elements](custom-elements.md).
 
 #### `struct CustomElement`
 A registered custom element: its browser code and styles.
@@ -1974,13 +1974,13 @@ Clear all caches (`st.cache_data.clear()`).
 
 Source: [`source/streamlitd/blocking.d`](../source/streamlitd/blocking.d)
 
-See [Threads and blocking](concepts.md#threads-and-blocking).
+See [Threads and blocking](security-and-performance.md#threads-and-blocking-calls).
 
 ## User text in Markdown (`escapeMarkdown`)
 
 Source: [`source/streamlitd/text.d`](../source/streamlitd/text.d)
 
-See [Core concepts](concepts.md#user-text-in-markdown).
+See [User text in Markdown](security-and-performance.md#user-text-in-markdown).
 
 ```d
 string escapeMarkdown(string s) @safe pure
@@ -2210,7 +2210,7 @@ Map Streamlit's font keywords ("sans serif", "serif", "monospace") to font stack
 ```d
 void applyEnv(ref ServerOptions o, string[string] env)
 ```
-Apply `STREAMLITD_SERVER_<KEY>` / `STREAMLITD_THEME_<KEY>` / `STREAMLITD_API_<KEY>` environment variables (e.g. `STREAMLITD_SERVER_PORT=8080`, `STREAMLITD_THEME_PRESET=ocean`, `STREAMLITD_API_DOCS=true`).
+Apply `STREAMLITD_PORT`, `STREAMLITD_SERVER_<KEY>`, `STREAMLITD_THEME_<KEY>`, `STREAMLITD_UI_<KEY>`, `STREAMLITD_API_<KEY>` and `STREAMLITD_AUTH_<KEY>` environment variables (e.g. `STREAMLITD_SERVER_PORT=8080`, `STREAMLITD_THEME_SCHEME=ocean`, `STREAMLITD_API_DOCS=true`). On/off settings accept true/false, 1/0, yes/no and on/off.
 
 ```d
 string normalizeBasePath(string p)

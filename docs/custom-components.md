@@ -1,9 +1,9 @@
-# Custom components
+# Iframe components (Streamlit protocol)
 
-Components run in a sandboxed iframe, so they can come from anyone, and existing Streamlit
-components work unchanged. For your own widgets that should look and behave like the built-in
-ones (theme, design, focus, forms), register a [native element](extending.md#native-elements-and-widgets)
-instead: it renders directly in the page.
+Components run in an iframe, and existing Streamlit components work unchanged. For your own widgets
+that should look and behave like the built-in ones (theme, design, focus, forms), write a
+[custom UI element](custom-elements.md) instead: it renders directly in the page.
+[Which tool to use](custom-elements.md#which-tool-to-use) compares the options.
 
 ## Static HTML and iframes
 
@@ -14,8 +14,8 @@ st.iframe("https://dlang.org", height: 400, scrolling: true);
 st.html("<b>inline, trusted HTML</b>");        // no iframe: rendered in the page itself
 ```
 
-`components.html` renders in a sandboxed iframe (`allow-scripts`, no same-origin). Scripts run
-there but cannot touch the app page.
+`components.html` renders in a sandboxed iframe (`allow-scripts allow-forms allow-popups
+allow-downloads`, no same-origin). Scripts run there but cannot touch the app page.
 
 ## Bidirectional components
 
@@ -50,8 +50,13 @@ void app(St st)
 mixin StreamlitMain!app;
 ```
 
+- `declareComponent(name, path:)` serves a directory that must contain `index.html` (checked when it is
+  declared); `html:` serves a single page; `url:` points the iframe at a development server. Declare
+  components at startup (e.g. in `shared static this()`); declaring a name again replaces it.
 - `counter(st, args, key:, default_:, height:)` draws the component into `st` (any container)
   and returns its current value, or `default_` until the component sends one.
+- Without `height:`, the iframe is 0 px high until the component sends `setFrameHeight`.
+- Inside a form, the component's value is sent with the form's submit button.
 - The value persists across reruns like any widget value. With `key:` it is also in
   `st.session[key]`.
 - With a `key:`, changing `args` sends a new `render` message to the same iframe; the component
@@ -86,8 +91,8 @@ mixin StreamlitMain!app;
 | Direction | Message | Fields |
 |---|---|---|
 | component → app | `streamlit:componentReady` | `apiVersion` |
-| app → component | `streamlit:render` | `args` (JSON), `dfs` (always empty), `disabled`, `theme` (`base`, `primaryColor`, `backgroundColor`, `secondaryBackgroundColor`, `textColor`, `font`, plus streamlitd's `design` and `colorScheme`) |
-| component → app | `streamlit:setComponentValue` | `value`, `dataType: "json"` |
+| app → component | `streamlit:render` | `args` (JSON), `dfs` (always empty), `disabled` (always `false`), `theme` (`base`, `primaryColor`, `backgroundColor`, `secondaryBackgroundColor`, `textColor`, `font` as a CSS font stack, plus streamlitd's `design` and `colorScheme`) |
+| component → app | `streamlit:setComponentValue` | `value`, `dataType: "json"` (or left out; other types are ignored) |
 | component → app | `streamlit:setFrameHeight` | `height` in pixels (ignored when `height:` was given in D) |
 
 Component → app messages carry `isStreamlitMessage: true`. `render` is sent after `componentReady`,
@@ -104,6 +109,8 @@ arguments the Python wrapper would pass, as a JSON object. This is not supported
 
 ## Security
 
-Bidirectional component iframes use `allow-scripts allow-same-origin` (as in Streamlit) and
-are served from the app's own origin, so they can access the app page. Only use components
-you trust. `components.html` is sandboxed without same-origin access.
+Bidirectional component iframes use `allow-scripts allow-same-origin allow-forms allow-popups
+allow-popups-to-escape-sandbox allow-downloads` (as in Streamlit). Components declared with `path:` or
+`html:` are served from the app's own origin, so they can access the app page: only use components
+you trust. A `url:` component (a development server) has that server's origin instead.
+`components.html` is sandboxed without same-origin access.

@@ -1,6 +1,6 @@
 /// App-defined native elements and widgets (`registerElement`, `st.customElement`,
 /// `st.customWidget!T`), and the files that carry the app's extensions to the browser: one
-/// stylesheet for designs and elements, one script per element. See docs/extending.md.
+/// stylesheet for designs and elements, one script per element. See docs/custom-elements.md and docs/extending.md.
 ///
 /// Unlike iframe components (`declareComponent`), custom elements render directly in the page:
 /// they follow the color scheme, mode and design style, and their values go through the same path

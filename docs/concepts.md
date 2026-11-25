@@ -69,10 +69,11 @@ The browser remembers each widget's value under a **widget id**. By default the 
 from the widget type, its label and its significant parameters (options, min/max, ...).
 Consequences:
 
-- Two widgets with the same type and label in the same run raise a `DuplicateWidgetID` error,
-  shown in the page. Give one of them a `key:`.
+- Two widgets with the same id in the same run (same type, label and significant parameters, in the
+  same form) raise a `DuplicateWidgetID` error, shown in the page. Give one of them a `key:`.
 - Changing a widget's label or options creates a *new* widget, which starts at its default.
-- A widget not drawn in a run is forgotten. Its value is cleared, as in Streamlit.
+- A widget **without a key** that is not drawn in a run is forgotten: its value is cleared, as in
+  Streamlit. A keyed widget keeps its value ([below](#widgets-bound-to-session-state)).
 
 With `key: "name"` the id is the key, and the value is also available as `st.session["name"]`.
 
@@ -145,8 +146,8 @@ language, time zone and URL come with every browser message. In tests, use
 
 ## Callbacks
 
-Widgets take `onChange:` (or `onClick:` for buttons). The callback runs **before** the next
-run of `app`, so the run already sees its effects:
+Widgets take `onChange:` (`onClick:` for buttons, `onSubmit:` for `chatInput`). The callback runs
+**before** the next run of `app`, so the run already sees its effects:
 
 <!-- wrap -->
 ```d
@@ -158,8 +159,9 @@ st.write("Clicks:", st.session.get!int("clicks"));     // already up to date
 ## Buttons are "true once"
 
 `st.button` returns `true` only in the run triggered by the click. To remember that something
-was clicked, store it in session state. The same applies to `formSubmitButton`,
-`downloadButton` and `chatInput`; `chatInput` returns `null` when nothing was submitted.
+was clicked, store it in session state. The same applies to `formSubmitButton`, `downloadButton`
+with data (the overloads that build the file on click return nothing) and `chatInput`; `chatInput`
+returns `null` when nothing was submitted.
 
 ## Forms
 
@@ -183,7 +185,7 @@ Forms cannot be nested.
 If the user interacts while a run is in progress, the old run is abandoned at its next `st.*`
 call and a new run starts. That keeps the UI responsive. Long loops without any `st.*` call
 cannot be interrupted, but in threaded mode they no longer block other users (see
-[Threads](#threads-and-blocking)).
+[Threads](security-and-performance.md#threads-and-blocking-calls)).
 
 ## Stopping and rerunning
 
@@ -211,7 +213,7 @@ st.fragment((St f) { f.write("Updated every 5 seconds"); }, runEvery: 5);
 - A fragment's function is a closure, so it sees the variables of the full run that created it
   (`factor` above). A full rerun refreshes those values.
 - `runEvery: seconds` reruns the fragment periodically, for live dashboards.
-- [`st.dialog`](layout-and-navigation.md#dialogs) bodies are fragments too.
+- [`st.dialog`](layout.md#dialogs) bodies are fragments too.
 
 ### Updates driven by events
 
@@ -287,82 +289,12 @@ auto pool = cacheResource!connectDb(url);       // one shared object (connection
 
 Arguments are part of the cache key (serialized to JSON or `to!string`).
 
-## Threads and blocking
+## Threads, shared data and user text
 
-By default each run executes on a vibe.d **worker thread** (`--script-threads`, default: one
-per CPU core). A CPU-heavy run therefore does not block other users. Worker threads have a vibe.d
-event loop, so vibe.d drivers (PostgreSQL, MongoDB, HTTP client) work inside `app`.
-
-Several sessions share one worker thread (each run is a vibe.d task, a fiber). A run that waits in
-a vibe.d call (database query, HTTP request, `st.sleep`) lets the others continue. A run that
-**blocks the thread** stops the other sessions on that thread until it returns. Examples are a
-non-vibe driver (ODBC, a C library), `std.net.curl`, `Thread.sleep`, or a long loop.
-
-**`blocking`** runs such a call on a thread of its own while the session waits, so the others go
-on:
-
-<!-- wrap -->
-```d
-import core.thread : Thread;
-import core.time : msecs;
-auto rows = blocking(() {                 // e.g. an ODBC query
-    Thread.sleep(200.msecs);
-    return ["a", "b"];
-});
-st.write("Rows:", rows.length);
-```
-
-**Finding them.** A watchdog on each thread notices when something held it for a second or more
-(`[server] slowRunWarningMs`, 0 = off) and logs the page that ran there last:
-
-```
-streamlitd: a thread was held for 1.8 s, last run on it: page /reports; calls that block (...) stall other sessions on it: wrap them in blocking(...)
-```
-
-The load test (`tests/load/load.mjs`) checks this: while one session blocks for 1.5 s, 199 others
-finish their runs in about 40 ms.
-
-**What is shared between users:**
-
-| Per session (browser tab) | Shared by everybody |
-|---|---|
-| widget values, `st.session`, the current page, `st.user`, `st.context` | `cacheData`/`cacheResource` caches, module-level `shared`/`__gshared` variables, files and databases |
-
-- **Module-level variables are thread-local in D.** `int visits;` at module level is a separate
-  variable in every worker thread, so different users would see different values. For data
-  shared between users:
-  - declare it `shared` (with `core.atomic`) or `__gshared`, and protect it with a `Mutex`;
-  - or use `cacheResource` / `cacheData`, which are thread-safe.
-- **Caches compute once.** When several sessions ask a `cacheData`/`cacheResource` for the same
-  missing value at the same time, one computes it and the others wait for the result: one
-  connection pool, one slow query. If the computation throws, the next caller tries again.
-- Use `st.sleep(seconds)` instead of `Thread.sleep`. It yields, and it lets a newer event
-  interrupt the run.
-- `--script-threads 0` runs every script on the event-loop thread as fibers, which is simpler
-  to debug. Then one CPU-bound session does delay the others.
-
-## User text in Markdown
-
-`st.markdown`, `st.write`, labels, captions, toasts, feeds, timelines and dialog titles read
-**Markdown**. Text that users typed is Markdown too, unless you escape it. `![x](http://…)` in a
-ticket title then becomes an image that every other viewer's browser loads: a tracking pixel that
-tells a stranger who looked, and when. Links and `:red[…]` "official" text can be faked the same
-way. Raw HTML and `javascript:` links are always neutralised, but Markdown itself is not.
-It matters when one person's text is shown to others (tickets, comments, names in a shared app).
-Echoing people's own input back to them, as the `hello` example does, harms no one.
-`escapeMarkdown` shows such text exactly as it was typed:
-
-<!-- wrap -->
-```d
-auto title = st.textInput("Title");
-st.subheader("Ticket: " ~ escapeMarkdown(title));        // shown as typed, never formatted
-st.markdown("**" ~ escapeMarkdown(title) ~ "** was saved"); // your formatting, their text
-```
-
-Tables (`st.dataframe`, `st.table`), inputs and the navigation show text as text already.
-
-As a safety net, `[server] externalImages = false` stops the page from loading images from other
-sites at all ([Configuration](configuration.md#blocking-images-from-other-sites)).
+Runs execute on worker threads, several sessions share a thread, and a call that blocks the thread
+stalls the others; module-level variables are per thread; text users typed is Markdown unless
+escaped. These are explained, with what to do about them, in
+[Security and performance](security-and-performance.md).
 
 ## Errors
 

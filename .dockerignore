@@ -1,16 +1,35 @@
+# Not sent to `docker build`: build output, test tooling, secrets and the examples' local user stores.
 .dub
 **/.dub
+*-test-application
+*-test-library
 tests/e2e/node_modules
 tests/e2e/test-results
-examples/*/hello
-examples/*/widgets
-examples/*/data
-examples/*/multipage
-examples/*/themes
-examples/*/prod
-examples/*/fragments
-examples/*/extras
-examples/*/auth
-**/secrets.toml
-examples/*/tutorial
 tests/doc-snippets
+tests/load/loadapp
+tests/default-build/default-build
+# the examples' executables (examples/<name>/<name>)
+examples/accounts/accounts
+examples/api/api
+examples/auth/auth
+examples/business/business
+examples/custom/custom
+examples/data/data
+examples/extras/extras
+examples/fragments/fragments
+examples/gantt/gantt
+examples/hello/hello
+examples/helpdesk/helpdesk
+examples/monitor/monitor
+examples/multipage/multipage
+examples/planning/planning
+examples/prod/prod
+examples/themes/themes
+examples/todo/todo
+examples/tutorial/tutorial
+examples/widgets/widgets
+# secrets, generated cookie secrets and user stores, demo data written at run time
+**/secrets.toml
+**/.streamlitd/users.json
+**/.streamlitd/auth_secret
+examples/*/data/*.json

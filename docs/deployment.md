@@ -1,8 +1,9 @@
 # Deployment
 
 A streamlitd app is **one executable**. The web UI, chart libraries, fonts and icons are
-compiled into it. Deploying means copying that binary (plus your data files and
-`.streamlitd/config.toml`) to a server and running it behind a reverse proxy.
+compiled into it. Deploying means copying that binary (plus your data files, `.streamlitd/config.toml`
+and the files it names, such as a favicon or a design's CSS) to a server and running it behind a
+reverse proxy.
 
 ## 1. Release build
 
@@ -41,11 +42,12 @@ User=streamlitd
 WorkingDirectory=/opt/sales-dashboard
 ExecStart=/opt/sales-dashboard/myapp --host 127.0.0.1 --port 8501 --quiet
 Restart=on-failure
-Environment=STREAMLITD_THEME_PRESET=finance
+Environment=STREAMLITD_THEME_SCHEME=finance
 # secrets.toml readable only by this user: chmod 600 .streamlitd/secrets.toml
 NoNewPrivileges=true
 ProtectSystem=strict
-ReadWritePaths=/opt/sales-dashboard/data
+# the app writes its data, and with [auth] .streamlitd/users.json and .streamlitd/auth_secret
+ReadWritePaths=/opt/sales-dashboard/data /opt/sales-dashboard/.streamlitd
 
 [Install]
 WantedBy=multi-user.target
@@ -62,10 +64,17 @@ The repository has a multi-stage [`Dockerfile`](../Dockerfile):
 
 - The **build stage** (Ubuntu 24.04 with `ldc`, `dub`, `libssl-dev`) builds the dub project
   given by the `APP` build argument, in release mode.
-- The **runtime stage** (Ubuntu 24.04 with `libphobos2-ldc-shared106`, `libssl3`, `zlib1g`) contains only the
-  binary and `.streamlitd/config.toml`. It runs as a non-root user and listens on port 8501, with a
-  TCP health check.
-- **Secrets are never copied into the image.** `.dockerignore` excludes every `secrets.toml`.
+- The **runtime stage** (Ubuntu 24.04 with `libphobos2-ldc-shared106`, `libssl3`, `zlib1g`) holds the
+  binary and the app folder's run-time files: `.streamlitd/config.toml` and the files it names
+  (favicon, CSS, element scripts) and data files, but no sources, build output or secrets.
+- It runs as the non-root user `app`, which owns `/app`, so sign-up and the user commands can write
+  `.streamlitd/users.json` and `.streamlitd/auth_secret`.
+- Address and port come from the settings (default `0.0.0.0:8501`), so `-e STREAMLITD_PORT=…` (or
+  `STREAMLITD_SERVER_PORT`) works. The TCP health check reads the port from those environment
+  variables only: when you set the port in `config.toml` or with `--port`, set the variable too.
+- **Secrets are never copied into the image.** The build stage leaves every `secrets.toml`, local user
+  store (`users.json`, `auth_secret`) and build output out of `/app`. The repository's `.dockerignore`
+  also keeps them, and the examples' binaries, out of the build context.
 
 ```sh
 docker build --build-arg APP=examples/prod -t sales-dashboard .
@@ -74,10 +83,31 @@ docker run -d --name sales -p 8501:8501 \
   sales-dashboard
 ```
 
-For your own project, copy the Dockerfile next to your `dub.json` and set `APP=.`. If your app
-reads data files, add `COPY` lines for them (the working directory is `/app`). Settings can be
-overridden with `-e STREAMLITD_SERVER_BASEURLPATH=/sales` or with arguments after the image
-name:
+**Your own project.** The build context must contain both your app and streamlitd. With the
+path dependency from [Getting started](getting-started.md) (`"path": "../streamlitd"`), build from the
+folder that holds both:
+
+```sh
+cd ~/projects                        # contains streamlitd/ and myapp/
+docker build -f streamlitd/Dockerfile --build-arg APP=myapp -t myapp .
+```
+
+Docker reads `.dockerignore` from the root of the build context (here `~/projects`), not from
+`streamlitd/`: add one there (excluding `**/secrets.toml`, `**/.dub`, `**/.streamlitd/users.json`)
+so secrets don't even reach the build stage.
+
+If your `dub.json` takes streamlitd from git or a registry instead, copy the Dockerfile next to it and
+use `APP=.`.
+
+**State.** Anything the app writes at run time (data files, `.streamlitd/users.json`) is lost with the
+container unless it is on a volume:
+
+```sh
+docker run -d -p 8501:8501 -v myapp-state:/app/.streamlitd -v myapp-data:/app/data myapp
+```
+
+Mount secrets read-only on top (`-v …/secrets.toml:/app/.streamlitd/secrets.toml:ro`). Settings can be
+overridden with `-e STREAMLITD_SERVER_BASEURLPATH=/sales` or with arguments after the image name:
 
 ```sh
 docker run -p 8501:8501 sales-dashboard --color-scheme ocean --max-sessions 200
@@ -89,15 +119,17 @@ docker run -p 8501:8501 sales-dashboard --color-scheme ocean --max-sessions 200
 services:
   dashboard:
     build:
-      context: .
-      args: { APP: "." }
+      context: ..                        # the folder with streamlitd/ and myapp/
+      dockerfile: streamlitd/Dockerfile
+      args: { APP: "myapp" }
     restart: unless-stopped
     environment:
       STREAMLITD_SERVER_BASEURLPATH: /sales
-      STREAMLITD_THEME_PRESET: finance
+      STREAMLITD_THEME_SCHEME: finance
     volumes:
+      - state:/app/.streamlitd
       - ./secrets.toml:/app/.streamlitd/secrets.toml:ro
-      - ./data:/app/data:ro
+      - ./data:/app/data
     expose: ["8501"]
 
   nginx:
@@ -105,6 +137,9 @@ services:
     ports: ["80:80"]
     volumes: ["./nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
     depends_on: [dashboard]
+
+volumes:
+  state:
 ```
 
 ## 4. Reverse proxy
@@ -150,26 +185,27 @@ allowedOrigins = ["https://apps.example.com"]
 
 ## 5. Health checks and monitoring
 
-- `GET <base>/docs` and `<base>/openapi.json` serve Swagger UI and the OpenAPI document when
-  `[api] docs = true` (see [API endpoints](api-endpoints.md#openapi-and-swagger-ui)).
-- `GET <base>/favicon.ico` (and `/favicon.ico` at the server root) serves the app-wide favicon,
-  or streamlitd's default icon. Configure it with `[server] favicon` / `--favicon`.
 - `GET <base>/_stcore/health` returns `ok` with HTTP 200. Use it for load balancer and
   Kubernetes probes. It does not require login.
+- The server logs to stdout/stderr (journald or `docker logs`): the startup lines, login failures,
+  and runs that held a thread for a second or more (`[server] slowRunWarningMs`).
 - Errors from app code are shown to the user and are not logged. Wrap sensitive sections with
-  your own logging (`std.stdio.stderr.writeln`, `vibe.core.log.logError`), which goes to
-  stdout/stderr (journald or `docker logs`).
+  your own logging (`std.stdio.stderr.writeln`, `vibe.core.log.logError`).
+- Other public routes: `GET <base>/favicon.ico` (and `/favicon.ico` at the server root) serves the
+  app's favicon; `<base>/docs` and `<base>/openapi.json` serve Swagger UI and the OpenAPI document when
+  `[api] docs = true` ([API endpoints](api-endpoints.md#openapi-and-swagger-ui)).
 
 ## 6. Sizing and scaling
 
 - **One process serves many users.** Each run executes on a worker thread
   (`--script-threads`, default one per CPU core), so CPU-heavy pages don't block each other.
-  - The load test (`node tests/load/load.mjs --sessions 200`) runs 200 simultaneous sessions on
-    4 script threads with a p95 run time of about 40 ms. It also checks that no session sees
-    another's values.
+  - The repository's load test runs 100 simultaneous sessions on 2 script threads: a p95 run time
+    of about 20 ms, and while one session blocks its thread for 1.5 s the others still finish in
+    about 25 ms. It also checks that no session sees another's values. Run it with other numbers:
+    `(cd tests/load && dub build --compiler=ldc2) && node tests/load/load.mjs --sessions 200 --threads 4`.
   - Wrap blocking, non-vibe calls (ODBC, C drivers, `std.net.curl`) in `blocking(...)`, so they
     don't hold up the other sessions on the same thread
-    ([Threads](concepts.md#threads-and-blocking)).
+    ([Threads](security-and-performance.md#threads-and-blocking-calls)).
 - **Memory:** each session keeps its widget values, `st.session` contents, uploaded files and
   the media it currently shows. Use `--max-sessions` and `--idle-timeout` to bound it. An idle tab
   that hits the timeout reconnects with a fresh session, so its state is lost.
@@ -207,7 +243,7 @@ For more than one replica, enable session affinity, e.g. with the ingress annota
 - [ ] Use `[auth]` (see [Authentication](authentication.md)) for anything non-public; set a
       long random `cookie_secret` (or keep the generated `.streamlitd/auth_secret`).
 - [ ] With accounts: keep the user store (`.streamlitd/users.json`, or `users_file`) on a persistent,
-      backed-up volume that only the app's user can read; one server process per file. Behind a
+      backed-up volume that only the app's user can read and write; one server process per file. Behind a
       proxy, set `[server] trustProxy = true` so login limits see the real client address.
 - [ ] Set `allowedOrigins` only if you really embed the app on another site.
 - [ ] Set `--max-upload-mb`, `--max-sessions` and `--idle-timeout` to fit your environment.

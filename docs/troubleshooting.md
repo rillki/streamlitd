@@ -23,7 +23,8 @@ They take a delegate. Pass a lambda, `(St f) { ... }`, or wrap the function:
 `import std.functional : toDelegate; st.fragment(toDelegate(&myFragment));`.
 
 ### `DuplicateWidgetID` error
-Two widgets of the same type and label were created in one run. Give them distinct `key:` values.
+Two widgets with the same type, label and parameters were created in one run (in the same form).
+Give them distinct `key:` values.
 
 ### A widget resets to its default
 Its label or options changed (a new widget identity), or it was not drawn in a run (for example it
@@ -47,6 +48,26 @@ prefix is forwarded. See [Deployment](deployment.md#4-reverse-proxy).
 The browser cannot reach the tile server (OpenStreetMap by default). Configure an internal tile
 server: `[map] tileUrl = "https://tiles.internal/{z}/{x}/{y}.png"`.
 
+### The container stops at startup: "favicon file not found" (or a CSS / script file)
+`config.toml` names a file (`[server] favicon`, a design's `css`, an element's `js`) that isn't in
+the image. The repository's [`Dockerfile`](../Dockerfile) copies the app folder's files; with your
+own Dockerfile, copy them too. Paths are relative to the working directory (`/app`).
+
+### "Permission denied" for `.streamlitd/auth_secret` or `users.json`
+With an `[auth]` section the app writes `.streamlitd/auth_secret` (unless `cookie_secret` is set) and,
+with sign-up, `.streamlitd/users.json`. The user the app runs as must be able to write there: under
+systemd add the folder to `ReadWritePaths`, in Docker keep it on a volume owned by the app user
+([Deployment](deployment.md#3-docker)).
+
+### An environment variable "doesn't work"
+On/off settings take `true`/`false`, `1`/`0`, `yes`/`no` or `on`/`off`; anything else stops the app
+with an error. Command-line flags win over environment variables, which win over `config.toml`
+([Configuration](configuration.md)). Lists (`allowedOrigins`, `imageSources`) have no environment variable;
+set them in `config.toml` (or `allowedOrigins` with `--allowed-origin`, which can be repeated).
+
+### A custom element shows a red box
+See [Custom UI elements: when something goes wrong](custom-elements.md#when-something-goes-wrong).
+
 ### Uploads fail for large files
 Raise `--max-upload-mb` (default 200), and the proxy's limit (`client_max_body_size` in nginx).
 
@@ -66,7 +87,7 @@ Regenerate it with `python3 tools/gen_assets.py` and rebuild.
 ### Two users see each other's data, or a value differs between users
 Per-user data belongs in `st.session` (one per browser tab) or in a database keyed by `st.user`.
 A module-level variable is either thread-local (it differs between worker threads, so it looks
-random) or `shared` (everybody sees it). See [Threads and blocking](concepts.md#threads-and-blocking).
+random) or `shared` (everybody sees it). See [Threads and blocking](security-and-performance.md#threads-and-blocking-calls).
 
 ### How do I connect to a database?
 Create the connection or pool once with `cacheResource`, and query inside `app`. vibe.d drivers

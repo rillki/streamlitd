@@ -48,7 +48,7 @@ public import streamlitd.components : Component, declareComponent;
 public import streamlitd.fragments : StatusContainer, FragmentRef, refreshFragments;
 public import streamlitd.theme : Theme, ThemeTokens, DesignStyle, colorSchemeNames, designNames, themePresetNames,
 	fontSans, fontSerif, fontMono, fontRounded, registerColorScheme, registerDesign;
-// app-defined native elements and widgets (see docs/extending.md)
+// app-defined native elements and widgets (see docs/custom-elements.md)
 public import streamlitd.extensions : registerElement, elementNames;
 public import streamlitd.testing : AppTest;
 public import vibe.data.json : Json, parseJsonString;

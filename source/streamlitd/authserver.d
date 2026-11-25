@@ -109,6 +109,16 @@ struct AuthConfig
 	}
 }
 
+// an [auth] on/off setting: true/false, 1/0, yes/no, on/off (as text from STREAMLITD_AUTH_*), missing = false;
+// anything else is an error, so a typo can't silently leave the app public
+private bool authFlag(Json v, string what)
+{
+	import streamlitd.config : boolValue;
+	if (v.type == Json.Type.undefined || v.type == Json.Type.null_)
+		return false;
+	return boolValue(v, what);
+}
+
 enum authCookie = "streamlitd_auth";
 enum stateCookie = "streamlitd_oidc";
 
@@ -122,7 +132,7 @@ AuthConfig loadAuthConfig(Json configAuth, Json secretsAuth, string basePath, Us
 		secretsAuth.type == Json.Type.object ? secretsAuth : Json.emptyObject);
 	immutable hasSection = a.length > 0; // before any a["..."]: vibe's opIndex adds missing keys
 	c.configured = hasSection;
-	c.required = a["required"].opt!bool(false);
+	c.required = authFlag(a["required"], "[auth] required");
 	auto secret = a["cookie_secret"].opt!string(null);
 	c.redirectUri = a["redirect_uri"].opt!string(null);
 	c.cookieDays = cast(uint) a["cookie_days"].opt!long(30);
@@ -159,7 +169,7 @@ AuthConfig loadAuthConfig(Json configAuth, Json secretsAuth, string basePath, Us
 	foreach (f; s.signupFields)
 		if (f != "name" && f != "email")
 			throw new Exception(`[auth] signup_fields may contain "name" and "email", not "` ~ f ~ `"`);
-	s.requireEmail = a["require_email"].opt!bool(false);
+	s.requireEmail = authFlag(a["require_email"], "[auth] require_email");
 	s.passwordMinLength = cast(size_t) a["password_min_length"].opt!long(8);
 	if (s.passwordMinLength < 1 || s.passwordMinLength > 128)
 		throw new Exception("[auth] password_min_length must be between 1 and 128");
@@ -916,6 +926,15 @@ unittest
 		Json.emptyObject, "/app", new MemoryUserStore);
 	assert(su.enabled && su.hasPasswords && su.accounts.settings.registration == Registration.firstAdmin);
 	assert(su.accounts.signupOpen && su.accounts.settings.signupFields == ["name"]);
+	// on/off settings as written in env vars (STREAMLITD_AUTH_REQUIRED=1 / yes): a typo is an error,
+	// never a silently public app
+	foreach (on; [`1`, `"1"`, `"yes"`, `"on"`, `"true"`])
+		assert(loadAuthConfig(parseJsonString(`{"required":` ~ on ~ `,"cookie_secret":"0123456789abcdef!"}`),
+			Json.emptyObject, "", new MemoryUserStore).required, on);
+	assert(!loadAuthConfig(parseJsonString(`{"required":"off","cookie_secret":"0123456789abcdef!"}`),
+		Json.emptyObject, "", new MemoryUserStore).required);
+	assertThrown(loadAuthConfig(parseJsonString(`{"required":"maybe","cookie_secret":"0123456789abcdef!"}`),
+		Json.emptyObject, "", new MemoryUserStore));
 	assertThrown(loadAuthConfig(parseJsonString(`{"cookie_secret":"0123456789abcdef!","signup_fields":["age"]}`), Json.emptyObject, ""));
 	// sign-ups per address: 10 an hour by default, configurable, 0 = no limit
 	assert(su.accounts.settings.signupsPerHour == 10);

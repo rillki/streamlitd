@@ -31,9 +31,9 @@ Create a project as in [Getting started](getting-started.md) and put a CSV at `d
 
 ```csv
 date,region,product,units,revenue
-2024-01-01,North,Gadget,46,1380.00
-2024-01-01,South,Widget,11,137.50
-2024-01-01,East,Gizmo,40,290.00
+2024-01-01,North,Gadget,14,420.00
+2024-01-01,South,Gadget,46,1380.00
+2024-01-01,East,Widget,9,112.50
 ...
 ```
 
@@ -144,7 +144,7 @@ has its own CSV export. `:material/bar_chart:` in a label is an [icon](icons.md)
 
 - `columnConfig` shows the dates as `DD.MM.YYYY` and the revenue as `$1,234.50`, and gives
   the columns labels. The values stay numbers and dates, so sorting still works on them (see
-  [Column configuration](data-and-charts.md#column-configuration-totals-and-colours)).
+  [Column configuration](data-and-tables.md#column-configuration-totals-and-colours)).
 - `totals` pins a row at the bottom with the sums. It follows the search box.
 - The download button gets a function, `() => view.toCsv()`, instead of the text, so the CSV is
   built only when someone clicks it, not on every rerun.
@@ -334,6 +334,6 @@ mixin StreamlitMain!app;
   [Purchase planning](examples.md#planning) shows editing a table and saving the changes after a
   review, and an import wizard.
 - [Core concepts](concepts.md) explains reruns, widget keys, callbacks and fragments in depth.
-- [Data & charts](data-and-charts.md) covers everything `DataFrame` and the chart elements can do.
+- [Data and tables](data-and-tables.md) and [Charts, maps and media](charts-and-media.md) cover everything `DataFrame`, tables and charts can do.
 - [Deployment](deployment.md) shows how to put the dashboard on a server.
 - [Testing](testing.md) shows how to write a headless test for this app with `AppTest`.

@@ -187,7 +187,7 @@ or on the command line: `--theme.primaryColor=#0055aa`.
 ## The viewer appearance menu
 
 The gear button in the top-right corner lets **viewers** choose (the app can move it into a ⋮ menu,
-or out of the header to a button of its own: [Header controls](layout-and-navigation.md#header-controls-rerun-and-appearance)):
+or out of the header to a button of its own: [Header controls](navigation.md#header-controls-rerun-and-appearance)):
 
 - the design style (a list and preview cards);
 - the color scheme (a list and swatches);
@@ -216,7 +216,7 @@ gold-framed in artdeco, aged paper in parchment, and so on.
 
 Text colors are checked automatically: body text, muted text, primary-colored text and text on primary fills
 are adjusted per color scheme (and per override) to reach WCAG AA contrast (4.5:1). The brand primary color is
-kept for borders and decoration. The UI audit (see [Testing](testing.md#ui-audit)) verifies this for every
+kept for borders and decoration. The UI audit (see [Contributing](contributing.md#ui-audit)) verifies this for every
 design × scheme × mode.
 
 

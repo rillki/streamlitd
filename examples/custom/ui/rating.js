@@ -1,17 +1,17 @@
 // A star-rating widget: st.customWidget!int("rating", label, default, props: {"max": 5}).
 StreamlitD.registerElement("rating", {
   render(box, el, api) {
-    box.appendChild(api.label());
+    box.appendChild(api.label());                    // the standard widget label (help, labelVisibility)
     const row = document.createElement("div");
     row.className = "rating";
     row.setAttribute("role", "radiogroup");
     row.setAttribute("aria-label", el.label);
     box.appendChild(row);
     let stars = [];
-    let value = el.value;
+    let value = el.value;                            // the current value from the server
 
     function build() {
-      const max = (el.props && el.props.max) || 5;
+      const max = (el.props && el.props.max) || 5;   // props: the JSON object given in D
       row.replaceChildren();
       stars = [];
       for (let i = 1; i <= max; i++) {
@@ -21,6 +21,7 @@ StreamlitD.registerElement("rating", {
         b.textContent = "★";
         b.setAttribute("role", "radio");
         b.setAttribute("aria-label", i + " of " + max);
+        // draw the new value at once, then send it: the app reruns (in a form: on submit)
         b.addEventListener("click", () => { value = i; draw(); api.setValue(i); });
         row.appendChild(b);
         stars.push(b);
@@ -36,11 +37,13 @@ StreamlitD.registerElement("rating", {
     }
     build();
     return {
-      // new value or props from the server (the node and its focus stay)
+      // each run that draws it again: the element as the server sent it now (same node, so focus
+      // stays); the label made by api.label() is redrawn for you
       update(e) {
         const rebuild = JSON.stringify(e.props) !== JSON.stringify(el.props);
         el = e;
         value = e.value;
+        row.setAttribute("aria-label", e.label);
         if (rebuild) build(); else draw();
       },
     };

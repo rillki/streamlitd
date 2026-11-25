@@ -17,6 +17,9 @@
 | `server.d` | HTTP routes, WebSocket handling, static assets, uploads, media, origin checks, CLI (`runMain`), app routes (`RoutesFn`, `apiUser`/`requireUser`) |
 | `config.d`, `toml.d`, `secrets.d` | configuration files, the TOML parser, `st.secrets` |
 | `session.d` | `AppSession`: widget values, session state, pending events, full and fragment runs, interruption |
+| `state.d` | `SessionState`, the `st.session` store |
+| `errors.d` | `StreamlitAPIException`, `DuplicateWidgetID`, `StopException` |
+| `util.d` | small helpers: `jo` (JSON objects), ids and hashing, `originAllowed` |
 | `executor.d` | runs sessions on vibe.d worker threads; the thread-safe outbox transport |
 | `delta.d` | `St` (DeltaGenerator): element paths, containers, the generic `widget()` helper, control flow, page config, themes, auth API |
 | `elements.d`, `widgets.d`, `layout.d`, `dataelements.d`, `charts.d`, `mediaelements.d`, `pages.d`, `fragments.d`, `components.d` | mixin templates with the `St` methods for each area |
@@ -36,7 +39,7 @@
 | `watchdog.d` | logs when a run held a thread for `[server] slowRunWarningMs` or longer (a watchdog task per thread) |
 | `text.d` | `escapeMarkdown`: user text shown as typed in Markdown |
 | `liveregistry.d` | the open sessions, for `refreshFragments` |
-| `extensions.d` | app-defined native elements and widgets (`registerElement`, `st.customElement`, `st.customWidget!T`) and the combined extension stylesheet/script; the scheme and design registries live in `theme.d` |
+| `extensions.d` | app-defined native elements and widgets (`registerElement`, `st.customElement`, `st.customWidget!T`; [Custom UI elements](custom-elements.md)): one script per element (`_stcore/ext/<name>.js`) and the combined `_stcore/ext.css`; the scheme and design registries live in `theme.d` |
 | `openapi.d` | `registerApi`, OpenAPI 3.0 generation from REST interfaces (compile-time schemas), Swagger UI page; built in only with the version `StreamlitdApiDocs` |
 
 ## Protocol
@@ -47,7 +50,7 @@ All messages are JSON over one WebSocket per tab (`<base>/_stcore/ws`).
 
 | Message | Fields |
 |---|---|
-| `rerun` | `updates` (widget id → value), `trigger` + `triggerValue` (buttons, chat input), `fragment` (rerun only this fragment), `page` (URL path), `query` (query params) |
+| `rerun` | `updates` (widget id → value), `trigger` + `triggerValue` (buttons, chat input), `fragment` (rerun only this fragment), `page` (URL path), `query` (query params), `client` (`locale`, `timezone`, `timezoneOffset`, `url`: for `st.context`) |
 
 **Server → browser**
 
@@ -128,7 +131,7 @@ on the server, so a tampered value falls back to the default.
 2. Add a renderer `my_el(node, el)` to `RENDERERS` in `assets/app.js`. Set `node.update` if it can
    update in place.
 3. Add styles to `assets/style.css`, using the theme tokens (`var(--primary)`, ...). If a design style
-   needs different chrome for it, add scoped rules to `assets/designs.css` (see [Theming](theming.md#writing-your-own-design-contributors)).
+   needs different chrome for it, add scoped rules to `assets/designs.css` (see [Theming](theming.md#writing-your-own-design)).
 4. Add an `AppTest` unit test (`tests/unit/apptests.d`) and a Playwright check (`tests/e2e/specs/`).
 5. Regenerate the docs: `python3 tools/gen_api_docs.py`.
 
@@ -147,8 +150,9 @@ Apps can register color schemes, design styles and native elements ([Extending](
   the element's name). `serveIndex` links them with a content hash (cached as immutable), only when
   there are any.
 - **Frontend:** `window.StreamlitD.registerElement(name, def)` fills a registry in `app.js`.
-  `RENDERERS.custom` draws `kind: "custom"` elements with it (or an error box when nothing was
-  registered), and updates them in place through `def.render(...).update`. Widget values use
+  `RENDERERS.custom` draws `kind: "custom"` elements with it (an error box when nothing was
+  registered, and a named error box when `render`/`update` throws), and updates them in place through
+  `def.render(...).update`. Widget values use
   `widgetChanged` / `triggerWidget`, like the built-in widgets.
 
 ## Vendored libraries
@@ -166,13 +170,4 @@ repository, under the SIL Open Font License (also listed there). `designs.css` d
 
 ## Repository tools
 
-| Tool | Purpose |
-|---|---|
-| `run-tests.sh` | unit tests, e2e tests and doc snippet compilation |
-| `tools/gen_assets.py` | regenerate the embedded asset list |
-| `tools/gen_icons.py` | regenerate the bundled Material Symbols (`assets/icons/material/`) |
-| `tools/gen_fonts.py` | subset the design fonts into `assets/fonts/` |
-| `tools/gen_favicon.js` + `tools/gen_favicon.py` | render `assets/favicon.svg` to the PNG / Apple touch / `.ico` favicons |
-| `tools/gen_api_docs.py` | regenerate `docs/api-reference.md` |
-| `tools/check_doc_snippets.py` | compile every D snippet in `docs/` and check links |
-| `tests/e2e/screenshots.js` + `tools/optimize_images.py` | regenerate `docs/images/` |
+The test suite, the generators and the screenshot script are described in [Contributing](contributing.md).

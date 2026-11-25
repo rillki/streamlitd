@@ -78,6 +78,32 @@ test("a broken element script shows an error box and does not stop the other ele
   await expect(w.getByRole("radio")).toHaveCount(5);
   await rerun(page, () => w.getByRole("radio", { name: "4 of 5" }).click());
   await expect(page.getByText("You picked 4 of 5 stars.")).toBeVisible();
+  // an element whose update() throws: it is called on a rerun that keeps the page's layout (4 -> 5 stars);
+  // the box shows an error naming the element, and the rest still works
+  await rerun(page, () => w.getByRole("radio", { name: "5 of 5" }).click());
+  await expect(page.getByTestId("st-custom-error")).toContainText('Custom element "fragile" failed in update(): cannot update');
+  await rerun(page, () => w.getByRole("radio", { name: "4 of 5" }).click());
+  await expect(page.getByText("You picked 4 of 5 stars.")).toBeVisible();
+  // element CSS applies to the whole page: the example's badge uses its own class names, so the
+  // built-in st.badge keeps its look
+  const builtIn = page.getByTestId("st-badge");
+  await expect(builtIn).toHaveText("built-in badge");
+  expect(await builtIn.evaluate((e) => getComputedStyle(e).borderRadius)).not.toBe("999px");
+});
+
+test("a keyed custom widget whose label changes keeps its value and shows the new label", async ({ page }) => {
+  await page.goto(url("custom", "/?demo=relabel"));
+  await waitIdle(page, 1);
+  const w = rating(page, "How do you like it?");
+  await rerun(page, () => w.getByRole("radio", { name: "5 of 5" }).click());
+  await rerun(page, () => page.getByText("Short label").click());
+  // same node (update, not a fresh render): the value stays, data-label and the drawn label follow
+  const r = rating(page, "Rate it");
+  await expect(r).toHaveCount(1);
+  await expect(r.locator(".widget-label")).toContainText("Rate it");
+  await expect(r.getByRole("radiogroup")).toHaveAttribute("aria-label", "Rate it");
+  await expect(r.getByRole("radio", { name: "5 of 5" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText("You picked 5 of 5 stars.")).toBeVisible();
 });
 
 test("extension files are cacheable and absent for apps without extensions", async ({ request }) => {

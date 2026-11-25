@@ -183,10 +183,10 @@ string[] applyConfig(ref ServerOptions o, Json cfg)
 				case "baseUrlPath": o.baseUrlPath = v.get!string; break;
 				case "maxSessions": o.maxSessions = v.to!size_t; break;
 				case "idleTimeout": o.idleTimeoutSeconds = v.to!uint; break;
-				case "headless": o.quiet = v.get!bool; break;
+				case "headless": o.quiet = boolValue(v, "[server] headless"); break;
 				case "favicon": o.favicon = v.get!string; break;
-				case "trustProxy": o.trustProxy = v.get!bool; break;
-				case "externalImages": o.externalImages = v.get!bool; break;
+				case "trustProxy": o.trustProxy = boolValue(v, "[server] trustProxy"); break;
+				case "externalImages": o.externalImages = boolValue(v, "[server] externalImages"); break;
 				case "slowRunWarningMs": o.slowRunWarningMs = v.to!uint; break;
 				case "imageSources":
 					o.imageSources = null;
@@ -403,7 +403,7 @@ bool boolValue(Json v, string what)
 {
 	import std.string : toLower;
 	if (v.type == Json.Type.bool_) return v.get!bool;
-	if (v.type == Json.Type.int_) return v.get!long != 0;
+	if (v.type == Json.Type.int_ && (v.get!long == 0 || v.get!long == 1)) return v.get!long == 1;
 	if (v.type == Json.Type.string)
 		switch (v.get!string.toLower)
 		{
@@ -440,8 +440,10 @@ string streamlitFont(string v)
 	}
 }
 
-/// Apply `STREAMLITD_SERVER_<KEY>` / `STREAMLITD_THEME_<KEY>` / `STREAMLITD_API_<KEY>` environment variables
-/// (e.g. `STREAMLITD_SERVER_PORT=8080`, `STREAMLITD_THEME_PRESET=ocean`, `STREAMLITD_API_DOCS=true`).
+/// Apply `STREAMLITD_PORT`, `STREAMLITD_SERVER_<KEY>`, `STREAMLITD_THEME_<KEY>`, `STREAMLITD_UI_<KEY>`,
+/// `STREAMLITD_API_<KEY>` and `STREAMLITD_AUTH_<KEY>` environment variables (e.g. `STREAMLITD_SERVER_PORT=8080`,
+/// `STREAMLITD_THEME_SCHEME=ocean`, `STREAMLITD_API_DOCS=true`). On/off settings accept true/false, 1/0,
+/// yes/no and on/off.
 void applyEnv(ref ServerOptions o, string[string] env)
 {
 	auto cfg = Json.emptyObject;
@@ -484,7 +486,8 @@ void applyEnv(ref ServerOptions o, string[string] env)
 		{
 			if (o.authEnv.type != Json.Type.object)
 				o.authEnv = Json.emptyObject;
-			o.authEnv[k] = envValue(*v);
+			// text settings stay text: an all-digit cookie secret or file name must not become a number
+			o.authEnv[k] = k == "cookie_secret" || k == "users_file" || k == "registration" ? Json(*v) : envValue(*v);
 		}
 }
 
@@ -551,6 +554,17 @@ primaryColor = "#123456"
 	assert(o.api.docs && o.api.specPath == "/spec.json");
 	import std.exception : assertThrown;
 	assertThrown(applyEnv(o, ["STREAMLITD_API_DOCS": "maybe"]));
+	// server on/off settings take the same forms (1/0, yes/no, on/off, true/false)
+	applyEnv(o, ["STREAMLITD_SERVER_HEADLESS": "1", "STREAMLITD_SERVER_TRUSTPROXY": "yes", "STREAMLITD_SERVER_EXTERNALIMAGES": "off"]);
+	assert(o.quiet && o.trustProxy && !o.externalImages);
+	applyEnv(o, ["STREAMLITD_SERVER_HEADLESS": "0"]);
+	assert(!o.quiet);
+	assertThrown(applyEnv(o, ["STREAMLITD_SERVER_TRUSTPROXY": "maybe"]));
+	assertThrown(applyEnv(o, ["STREAMLITD_SERVER_TRUSTPROXY": "2"])); // only 0 and 1 as numbers
+	// [auth] text settings stay text, even when they are all digits
+	applyEnv(o, ["STREAMLITD_AUTH_COOKIE_SECRET": "12345678901234567890", "STREAMLITD_AUTH_REQUIRED": "1"]);
+	assert(o.authEnv["cookie_secret"].type == Json.Type.string && o.authEnv["cookie_secret"].get!string == "12345678901234567890");
+	assert(o.authEnv["required"].type == Json.Type.int_);
 	// [theme.schemes.*], [theme.designs.*], [elements.*]
 	ServerOptions e;
 	w = applyConfig(e, parseToml(`

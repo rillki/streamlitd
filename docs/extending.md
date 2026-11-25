@@ -6,7 +6,7 @@ An app can add three kinds of things to streamlitd, either in D code or in `conf
 |---|---|---|
 | [Color scheme](#color-schemes) (a palette, light and dark) | `registerColorScheme(...)` | `[theme.schemes.<name>]` |
 | [Design style](#design-styles) (the shape of the UI, as CSS) | `registerDesign(...)` | `[theme.designs.<name>]` |
-| [Native element or widget](#native-elements-and-widgets) (rendered by your JavaScript) | `registerElement(...)` | `[elements.<name>]` |
+| [Native element or widget](custom-elements.md) (rendered by your JavaScript) | `registerElement(...)` | `[elements.<name>]` |
 
 They behave like the built-in ones: they appear in the viewer's appearance menu, work with
 `Theme(...)`, `[theme] scheme`/`design` and `--color-scheme`/`--design`, and custom widgets work with
@@ -27,8 +27,9 @@ an app that registered a design under one of these names has to rename it (start
 **Trust.** Design CSS and element JavaScript run in the app's own page, with full access to it.
 Only register code you wrote or trust. Like streamlitd's own `static/` files, they are served
 without a login even with `[auth] required`, so don't put secrets or private data in them; pass
-data through `props` instead. For third-party UI, use the sandboxed
-[iframe components](custom-components.md) instead.
+data through `props` instead. Third-party UI is safer in `st.components.html` or in a `url:`
+[iframe component](custom-components.md) on another origin: components the app serves itself share
+its origin.
 
 ## Color schemes
 
@@ -137,12 +138,11 @@ Rules for the CSS:
 
 ## Native elements and widgets
 
-A custom element is drawn directly in the page by JavaScript you register, like the built-in
-elements. Compared with an [iframe component](custom-components.md) it follows the color scheme,
-mode and design (its CSS can use the theme tokens), keeps focus and state across reruns, and its
-value goes through the same path as built-in widgets.
+Your own widgets and display elements, drawn by JavaScript you register, are explained step by step
+in [Custom UI elements](custom-elements.md): the renderer, its styles, registering it in D or in
+`[elements.<name>]`, `st.customWidget!T` and `st.customElement`, testing and debugging.
 
-### D side
+In short:
 
 <!-- compile -->
 ```d
@@ -150,104 +150,21 @@ import streamlitd;
 
 shared static this()
 {
-	// files read at startup (relative to the working directory)
 	registerElement("rating", jsPath: "ui/rating.js", cssPath: "ui/rating.css");
-	// or compiled into the binary, with "stringImportPaths": ["ui"] in dub.json:
-	//   registerElement("rating", js: import("rating.js"), css: import("rating.css"));
 }
 
 void app(St st)
 {
-	// a widget: returns its value (the default until the user picks one)
 	int stars = st.customWidget!int("rating", "Your rating", 3, Json(["max": Json(5)]), key: "stars");
 	st.write("Rated", stars);
-	// the same renderer as a display-only element: shows 4 of 5 stars, not clickable
-	st.customElement("rating", Json(["max": Json(5), "value": Json(4)]));
 }
 
 mixin StreamlitMain!app;
 ```
 
-```toml
-[elements.rating]
-js = "ui/rating.js"             # required: it registers the renderer
-css = "ui/rating.css"           # optional
-```
-
-`st.customWidget!T(name, label, default_, props, key, onChange, disabled, help, labelVisibility, trigger)`:
-
-- **Always give `T` explicitly** (`customWidget!int`), so named arguments such as `key:` work.
-- The browser's value is decoded into `T` on the server (any type vibe.d can deserialize from JSON:
-  numbers, strings, arrays, structs). A value that does not decode gives `default_`.
-- `props` (a JSON object) reaches the renderer as `el.props`. Like the arguments of built-in
-  widgets, props are part of the widget's identity; give a `key` to keep the value when they change.
-- `trigger: true` makes a button-like widget: `api.trigger(v)` returns `v` for that one run, and
-  `default_` on every other run.
-- In a form, values are sent with the form's submit button, as for built-in widgets. Trigger
-  widgets act at once, also inside a form (like `st.button`).
-
-`st.customElement(name, props)` shows something without a value.
-
-An unregistered name throws, so typos show up as an error in the app.
-
-### Browser side
-
-The registered JavaScript calls `StreamlitD.registerElement` once. One renderer can serve both
-`st.customWidget` and `st.customElement`: `el.id` is set only for widgets.
-
 ```js
+// ui/rating.js
 StreamlitD.registerElement("rating", {
-  // box: the element's container; el: the element (see below); api: helpers
-  render(box, el, api) {
-    if (el.id) box.appendChild(api.label());    // widgets: the standard label (help, labelVisibility)
-    const row = document.createElement("div");
-    box.appendChild(row);
-    const draw = () => {
-      const value = el.id ? el.value : el.props.value; // display-only: the value comes in props
-      row.replaceChildren(...Array.from({ length: el.props.max || 5 }, (_, i) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.textContent = i < value ? "★" : "☆";
-        b.disabled = !el.id || el.disabled;
-        if (el.id) b.addEventListener("click", () => api.setValue(i + 1)); // send a value: the app reruns
-        return b;
-      }));
-    };
-    draw();
-    return {
-      update(next) { el = next; draw(); },      // optional: new value/props, same node (keeps focus)
-      destroy() {},                             // optional: clean up timers, listeners
-    };
-  },
+  render(box, el, api) { /* draw into box; api.setValue(v) sends a value */ return { update(el) {} }; },
 });
 ```
-
-| `el` field | Meaning |
-|---|---|
-| `element` | the registered name |
-| `id` | the widget id (widgets only; missing for `st.customElement`) |
-| `props` | the `props` object from D |
-| `value` | the current value (widgets only) |
-| `label`, `help`, `labelVisibility`, `disabled` | as given in D (widgets only) |
-
-| `api` | Meaning |
-|---|---|
-| `setValue(v)` | send a new value (JSON); the app reruns, or the form keeps it until submit (widgets only) |
-| `trigger(v)` | for `trigger: true` widgets: rerun once with `v` (widgets only) |
-| `label(forId?)` | the standard widget label element |
-| `markdown(text)` | inline Markdown to HTML (as used for labels) |
-| `theme` | `{ mode, scheme, design, token(name) }`, e.g. `api.theme.token("--primary")` |
-| `onTheme(fn)` | called after the scheme, mode or design changes (CSS variables update by themselves; this is for canvas drawing) |
-
-`StreamlitD.icon(spec)` returns an element for an [icon](icons.md) (`":material/star:"`, an image
-URL or an emoji; null for none), drawn in the text color like streamlitd's own icons.
-
-Without `update`, the element is drawn again from scratch when its value or props change.
-
-The container gets `data-testid="st-custom-<name>"` (and `data-label` for widgets), which is handy
-in Playwright tests. In [`AppTest`](testing.md), custom widgets have the kind `"custom"`:
-`at.setValue("custom", "Your rating", Json(5))`, and `at.customElements("rating")` lists them.
-
-Each element's script is loaded as its own file (`_stcore/ext/<name>.js`). If it has a syntax
-error, throws, or never registers its renderer, that element shows an error box naming it, the
-browser console has the details, and the other elements keep working.

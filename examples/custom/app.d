@@ -4,7 +4,8 @@
 /// - the color scheme "dusk", the design "neon" and the widget "rating" come from
 ///   .streamlitd/config.toml (with the browser files in ui/).
 ///
-/// Open the settings menu (top right) to switch between them. See docs/extending.md.
+/// Open the settings menu (top right) to switch between them. See docs/extending.md and
+/// docs/custom-elements.md.
 import streamlitd;
 import std.conv : to;
 
@@ -24,6 +25,10 @@ shared static this()
 	// a widget whose script has a syntax error (?demo=broken): it shows an error box, and since
 	// every element has its own script file, the other elements keep working
 	registerElement("ghost", js: "StreamlitD.registerElement(\"ghost\", { render( });");
+	// a widget whose update() throws (?demo=broken): its box shows the error, the page keeps working
+	registerElement("fragile", js: `StreamlitD.registerElement("fragile", {
+  render(box, el) { box.textContent = "fragile " + el.value; return { update() { throw new Error("cannot update"); } }; },
+});`);
 }
 
 void app(St st)
@@ -34,7 +39,9 @@ void app(St st)
 		"Pick them in the appearance menu (the gear button, top right).");
 
 	st.header("A custom widget");
-	auto stars = st.customWidget!int("rating", "How do you like it?", 3, Json(["max": Json(5)]), key: "stars",
+	// ?demo=relabel: the label can change; with a key the widget keeps its value and is redrawn in place
+	auto label = st.queryParams.get("demo") == "relabel" && st.toggle("Short label") ? "Rate it" : "How do you like it?";
+	auto stars = st.customWidget!int("rating", label, 3, Json(["max": Json(5)]), key: "stars",
 		help: "A native widget drawn by ui/rating.js");
 	st.write("You picked", stars, "of 5 stars.");
 	if (stars >= 4)
@@ -52,7 +59,11 @@ void app(St st)
 		[[Json("A"), Json(3)], [Json("B"), Json(5)], [Json("C"), Json(2)]]), x: "team", y: ["score"]);
 
 	if (st.queryParams.get("demo") == "broken")
+	{
 		st.customWidget!int("ghost", "Ghost", 0);
+		st.customWidget!int("fragile", "Fragile", 0);
+		st.badge("built-in badge"); // keeps its own look next to the custom "badge" element
+	}
 }
 
 mixin StreamlitMain!app;

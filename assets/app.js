@@ -27,7 +27,7 @@
   };
 
   // ------------------------------------------------------------------ app-defined elements
-  // App code (served as _stcore/ext.js, see docs/extending.md) registers renderers here:
+  // App code (one script per element, served as _stcore/ext/<name>.js, see docs/custom-elements.md) registers renderers here:
   //   StreamlitD.registerElement("rating", { render(box, el, api) { ...; return { update(el) {}, destroy() {} }; } });
   const CUSTOM = Object.create(null);
   window.StreamlitD = Object.freeze({
@@ -381,6 +381,7 @@
   function resetNode(n) {
     forEachNode(n, (c) => c.destroy && c.destroy());
     if (n.destroy) n.destroy();
+    n.update = null; n.destroy = null; n.rerenderTheme = null;
     n.wrap.innerHTML = "";
     n.wrap.dataset.kind = "empty";
     n.children = [];
@@ -509,18 +510,11 @@
     node.wrap.appendChild(box);
     return box;
   }
+  // a widget's value as text: `format` is printf-style like Streamlit's ("%d%%", "%.1f", "%,.0f", "%+d"),
+  // formatted by the same printf as table columns
   function fmtNum(v, el) {
     if (v === null || v === undefined) return "";
-    if (el && el.format) {
-      const m = /%(?:\.(\d+))?([dfie])/.exec(el.format);
-      if (m) {
-        let s;
-        if (m[2] === "d" || m[2] === "i") s = String(Math.round(v));
-        else if (m[2] === "e") s = Number(v).toExponential(m[1] ? +m[1] : 6);
-        else s = Number(v).toFixed(m[1] ? +m[1] : 6);
-        return el.format.replace(m[0], s);
-      }
-    }
+    if (el && el.format && el.format.includes("%")) return StTable.printf(el.format, v);
     if (el && el.isInt) return String(Math.round(v));
     if (typeof v === "number" && !Number.isInteger(v)) {
       const step = el && el.step ? el.step : 0.01;
@@ -528,6 +522,15 @@
       return Number(v).toFixed(dec);
     }
     return String(v);
+  }
+  // the value of an <input type=number>: only the number part of `format` (its precision), since the
+  // field must hold a plain number ("%d%%" -> "20", "%,.2f" -> "1234.50")
+  function numInputValue(v, el) {
+    if (v === null || v === undefined) return "";
+    const m = el && el.format ? /%[-+ 0,]*\d*(?:\.(\d+))?([diufeE])/.exec(el.format) : null;
+    if (!m) return fmtNum(v, el);
+    if (m[2] === "e" || m[2] === "E") return Number(v).toExponential(m[1] ? +m[1] : 6);
+    return m[2] === "f" ? Number(v).toFixed(m[1] ? +m[1] : 6) : String(Math.round(v));
   }
   function btnClass(el) {
     return "st-btn" + (el.type === "primary" ? " primary" : el.type === "tertiary" ? " tertiary" : "") + (el.fullWidth ? " full" : "");
@@ -885,12 +888,13 @@
       }
       let cur = el;
       const themeFns = [];
+      const labels = [];   // labels drawn by api.label(), redrawn when the label changes (a keyed widget)
       const root = document.documentElement;
       const needWidget = (what) => { if (!cur.id) throw new Error(`api.${what}: "${cur.element}" is not a widget (use st.customWidget)`); };
       const api = {
         setValue(v) { needWidget("setValue"); widgetChanged(cur, v === undefined ? null : v); },
         trigger(v) { needWidget("trigger"); triggerWidget(cur, v); },
-        label(forId) { return labelEl(cur, forId); },
+        label(forId) { const l = labelEl(cur, forId); labels.push([l, forId]); return l; },
         markdown(text) { return mdInline(text || ""); },
         onTheme(fn) { themeFns.push(fn); },
         get theme() {
@@ -898,9 +902,22 @@
             token: (name) => getComputedStyle(root).getPropertyValue(name).trim() };
         },
       };
-      const inst = def.render(box, el, api) || {};
-      if (typeof inst.update === "function") node.update = (e) => { cur = e; inst.update(e); };
-      if (typeof inst.destroy === "function") node.destroy = () => inst.destroy();
+      // an error in the app's renderer: an error box naming the element (the rest of the page keeps working)
+      const fail = (where, e) => {
+        console.error(`streamlitd: custom element "${cur.element}" (${where}):`, e);
+        node.update = null;
+        box.replaceChildren(h("div", { class: "alert alert-error", role: "alert", "data-testid": "st-custom-error",
+          text: `Custom element "${cur.element}" failed in ${where}(): ${e && e.message ? e.message : e}. See the browser console.` }));
+      };
+      let inst;
+      try { inst = def.render(box, el, api) || {}; } catch (e) { fail("render", e); return; }
+      const relabel = (e) => {
+        if (e.label === cur.label && e.help === cur.help && e.labelVisibility === cur.labelVisibility) return;
+        box.dataset.label = e.label || "";
+        labels.forEach((p) => { const l = labelEl(e, p[1]); p[0].replaceWith(l); p[0] = l; });
+      };
+      if (typeof inst.update === "function") node.update = (e) => { relabel(e); cur = e; try { inst.update(e); } catch (err) { fail("update", err); } };
+      if (typeof inst.destroy === "function") node.destroy = () => { try { inst.destroy(); } catch (e) { console.error(e); } };
       node.rerenderTheme = () => themeFns.forEach((fn) => { try { fn(api.theme); } catch (e) { console.error(e); } });
     },
 
@@ -1442,7 +1459,7 @@
       const inp = h("input", { id, type: "number", step: el.step, placeholder: el.placeholder || "", disabled: el.disabled || null });
       if (el.min !== null && el.min !== undefined) inp.min = el.min;
       if (el.max !== null && el.max !== undefined) inp.max = el.max;
-      inp.value = fmtNum(el.value, el);
+      inp.value = numInputValue(el.value, el);
       let committed = el.value;
       const clamp = (v) => {
         if (el.min !== null && el.min !== undefined && v < el.min) v = el.min;
@@ -1451,12 +1468,12 @@
       };
       const commit = (v) => {
         if (v === undefined) {
-          if (inp.value === "") { inp.value = fmtNum(committed, el); return; }
+          if (inp.value === "") { inp.value = numInputValue(committed, el); return; }
           v = el.isInt ? parseInt(inp.value, 10) : parseFloat(inp.value);
-          if (isNaN(v)) { inp.value = fmtNum(committed, el); return; }
+          if (isNaN(v)) { inp.value = numInputValue(committed, el); return; }
         }
         v = clamp(v);
-        inp.value = fmtNum(v, el);
+        inp.value = numInputValue(v, el);
         if (v === committed) return;
         committed = v;
         widgetChanged(el, v);
@@ -1474,7 +1491,7 @@
       minus.addEventListener("click", () => commit(round((committed || 0) - el.step)));
       plus.addEventListener("click", () => commit(round((committed || 0) + el.step)));
       box.appendChild(h("div", { class: "number-wrap" }, inp, minus, plus));
-      node.update = (e) => { if (document.activeElement !== inp) { committed = e.value; inp.value = fmtNum(e.value, el); } };
+      node.update = (e) => { if (document.activeElement !== inp) { committed = e.value; inp.value = numInputValue(e.value, el); } };
     },
 
     date_input(node, el) {
@@ -2120,7 +2137,8 @@
     set("--heading-font", t.headingFont || t.font);
     set("--mono", t.codeFont);
     set("--radius", t.baseRadius);
-    (t.chartColors || []).forEach((c, i) => set("--chart-" + (i + 1), c));
+    // every slot: a scheme with fewer colors must not keep the previous scheme's extra ones
+    for (let i = 0; i < 10; i++) set("--chart-" + (i + 1), (t.chartColors || [])[i]);
     T.chartColors = t.chartColors;
     T.textColor = t.textColor;
     T.font = t.font;

@@ -13,7 +13,7 @@ Python keyword arguments: `st.slider("x", 0, 10, 5, step: 2, key: "s")`. Python'
 | `streamlit run app.py` | `dub run --compiler=ldc2` (or `./app`) |
 | `streamlit run app.py --server.port 8080` | `./app --port 8080` |
 | `st.set_page_config(page_title=, page_icon=, layout="wide", initial_sidebar_state=)` | `st.setPageConfig(title:, icon:, layout: Layout.wide, initialSidebarState:, design:, colorScheme:, rerunButton:, settingsButton:)` (`icon`: `":material/name:"` [icon](icons.md), emoji, URL or local image file) |
-| `[client] toolbarMode`, `[ui] hideTopBar` (closest match) | `[ui] rerunButton` / `settingsButton` = `header`, `menu`, `hidden`; `st.rerunButton()`, `st.settingsButton()` to place them anywhere ([Header controls](layout-and-navigation.md#header-controls-rerun-and-appearance)) |
+| `[client] toolbarMode`, `[ui] hideTopBar` (closest match) | `[ui] rerunButton` / `settingsButton` = `header`, `menu`, `hidden`; `st.rerunButton()`, `st.settingsButton()` to place them anywhere ([Header controls](navigation.md#header-controls-rerun-and-appearance)) |
 | (no equivalent) | `[server] externalImages = false`: the page loads images only from the app (no tracking pixels in user text) |
 | `page_icon` from bytes / app-wide favicon | `st.setFavicon(bytes, "image/png")`; `[server] favicon = "logo.svg"` or `--favicon logo.svg` |
 
@@ -47,16 +47,13 @@ Python keyword arguments: `st.slider("x", 0, 10, 5, step: 2, key: "s")`. Python'
 | `st.balloons()`, `st.snow()` | same |
 | `st.metric("A", 42, "+3", delta_color="inverse", border=True)` | `st.metric("A", 42, "+3", deltaColor: "inverse", border: true)` |
 | `st.metric(..., chart_data=[...], chart_type="area")` | `st.metric(..., chartData: [...], chartType: "area", caption: "was 40")` |
-| `st.context.headers`, `.cookies`, `.ip_address`, `.locale`, `.timezone`, `.url` | `st.context.header("X")`, `.cookie("x")`, `.ip`, `.locale`, `.timezone`, `.url` |
-| `st.download_button(data=lambda: build())` | `st.downloadButton("Export", () => build(), "f.csv")` (built on click) |
-| (no equivalent) | `st.calendarGrid(rows, items, start, end)` (a schedule grid; returns the clicked item), `st.dialog` inside a dialog (stacked dialogs) |
-| (no equivalent) | `st.emptyState`, `st.legend`, `st.proportionBar`, `st.feed`, `st.details(rows, inline: true)`, `card(..., link:)`, `Page(..., badge:)`, `navigation(..., sections: "collapsible")`, `st.resetWidgets(keys)` |
 | `st.json(obj, expanded=False)` | `st.json(jsonValueOrText, expanded: false)`; any D value (struct, AA, array): `st.jsonOf!T(obj, expanded: false)` or `st.jsonOf(obj)` |
 
 ## Input widgets
 
 | Python | D | Returns |
 |---|---|---|
+| `st.date_input("Period", (start, end))` | `DateRange r = st.dateRangeInput("Period", DateRange(start, end));` |
 | `st.button("Go", on_click=f, type="primary", use_container_width=True, icon=)` | `st.button("Go", onClick: () { f(); }, type: "primary", useContainerWidth: true, icon:)` | `bool` |
 | `st.link_button("Docs", url)` | `st.linkButton("Docs", url)` | |
 | `st.download_button("CSV", data, "f.csv", "text/csv")` | `st.downloadButton("CSV", data, "f.csv", "text/csv")` (`string` or `ubyte[]` data) | `bool` |
@@ -105,13 +102,12 @@ and `labelVisibility: "visible" | "hidden" | "collapsed"`.
 | `if st.session_state.editing: show_dialog()` | `st.dialog("Title", (St d) { ... d.closeDialog(); }, openKey: "editing")`: shows while the key is set, × and `closeDialog()` remove it |
 | `@st.fragment(run_every=5)` + call | `st.fragment((St f) { ... }, runEvery: 5)` |
 | (no equivalent) | `st.fragment(..., runEvery: 10, refreshWhen: () => changed)`, `st.fragment(..., refreshOn: "orders")` + `refreshFragments("orders")` from any thread, `st.fragment(...).refresh()` ([events](concepts.md#updates-driven-by-events)) |
-| `st.date_input("Period", (start, end))` | `DateRange r = st.dateRangeInput("Period", DateRange(start, end));` |
-| (no equivalent) | `menuButton`, `pagination`, `card`, `stepper`, `skeleton`, `timeline`, `avatar`, `details`, `tagsInput`, `treeSelect`, `copyButton` ([More elements](more-elements.md)) |
 
 ## Data and charts
 
 | Python | D |
 |---|---|
+| `st.download_button(data=lambda: build())` | `st.downloadButton("Export", () => build(), "f.csv")` (built on click) |
 | `pd.read_csv("f.csv")` | `DataFrame.readCsv("f.csv")` / `DataFrame.fromCsv(text)` |
 | `pd.DataFrame(records)` | `DataFrame.fromStructs(rows)`, `DataFrame.fromJson(records, ["col1", "col2"])` |
 | `pd.DataFrame({"a": [...]})` | `new DataFrame().addColumn("a", [1, 2]).addColumn("b", ["x", "y"])` |
@@ -144,6 +140,7 @@ and `labelVisibility: "visible" | "hidden" | "collapsed"`.
 
 | Python | D |
 |---|---|
+| `st.context.headers`, `.cookies`, `.ip_address`, `.locale`, `.timezone`, `.url` | `st.context.header("X")`, `.cookie("x")`, `.ip`, `.locale`, `.timezone`, `.url` |
 | `st.session_state.x = 1` / `st.session_state["x"]` | `st.session["x"] = 1;` / `st.session.get!int("x")` |
 | `if "x" not in st.session_state:` | `if ("x" !in st.session)` or `st.session.setDefault("x", 0)` |
 | `del st.session_state.x` | `st.session.remove("x")` |
@@ -166,7 +163,7 @@ and `labelVisibility: "visible" | "hidden" | "collapsed"`.
 | `st.page_link("x", label=, icon=)` | `st.pageLink("url-path", "Label", ":material/home:")` |
 | `st.navigation({"Reports": [...]}, position="top")` | `Page(&f, "Sales", section: "Reports")` + `st.navigation(pages, position: "top")` |
 | `if is_admin: pages.append(st.Page(admin))` | `Page(&admin, "Admin", roles: ["admin"])`: hidden from others, and its URL is guarded too |
-| (no equivalent) | `st.breadcrumbs()`, `st.topbar.button(...)`, `st.footer.caption(...)`, `st.banner(...)`, `st.userMenu([...])` ([Layout](layout-and-navigation.md#app-shell-header-bar-footer-and-banners)) |
+| (no equivalent) | `st.breadcrumbs()`, `st.topbar.button(...)`, `st.footer.caption(...)`, `st.banner(...)`, `st.userMenu([...])` ([Navigation](navigation.md#app-shell-header-bar-footer-and-banners)) |
 
 ## Users and authentication
 
@@ -184,7 +181,7 @@ and `labelVisibility: "visible" | "hidden" | "collapsed"`.
 | `components.html(html, height=200)` | `st.components.html(html, height: 200)` |
 | `components.iframe(url, height=)` | `st.iframe(url, height:)` |
 | `c = components.declare_component("c", path="build")` / `c(arg=1, key="k", default=0)` | `auto c = declareComponent("c", path: "build");` / `c(st, args, key: "k", default_: Json(0))` |
-| (no equivalent: native widgets need a fork) | `registerElement("rating", js: ..., css: ...)` / `int v = st.customWidget!int("rating", "Stars", 3, key: "k")` ([Extending](extending.md)) |
+| (no equivalent: native widgets need a fork) | `registerElement("rating", js: ..., css: ...)` / `int v = st.customWidget!int("rating", "Stars", 3, key: "k")` ([Custom UI elements](custom-elements.md)) |
 
 ## Theming and configuration
 
@@ -217,6 +214,19 @@ More in [JSON API endpoints](api-endpoints.md).
 | `at.text_input[0].input("x").run()` | `at.setValue("text_input", "Label", Json("x")).run();` |
 | `at.button[0].click().run()` | `at.click("Label").run();` |
 | `at.markdown[0].value` | `at.markdowns[0]`, `at.texts("text")`, `at.elements("metric")` |
+
+## streamlitd-only extras
+
+Things Streamlit has no call for (some need a third-party component there):
+
+| D | What |
+|---|---|
+| `menuButton`, `pagination`, `card` (also `card(..., link:)`), `stepper`, `skeleton`, `timeline`, `avatar`, `details(rows, inline: true)`, `tagsInput`, `treeSelect`, `copyButton` | [More elements](more-elements.md) |
+| `emptyState`, `legend`, `proportionBar`, `feed`, `metric(..., chartData:)` | [More elements](more-elements.md) |
+| `st.calendarGrid(rows, items, start, end)` | a schedule grid; returns the clicked item ([Calendar grid](more-elements.md#calendar-grid)) |
+| `st.dialog` inside a dialog | stacked dialogs ([Dialogs](layout.md#dialogs)) |
+| `Page(..., badge:)`, `navigation(..., sections: "collapsible")`, `Page(..., roles:)` | [Navigation](navigation.md) |
+| `st.resetWidgets(keys)` | forget keyed widgets' values ([Reacting to changes](elements-and-widgets.md#reacting-to-changes)) |
 
 ## D idioms you will use
 

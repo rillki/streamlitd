@@ -8,4 +8,4 @@ favicon = "logo.svg"            # app-wide favicon (default: the streamlitd icon
 externalImages = false          # images only from the app itself (and the map tiles): no tracking pixels
 
 [theme]
-preset = "finance"
+scheme = "finance"

@@ -161,10 +161,12 @@ mixin template PageElements()
 		if (sel == size_t.max)
 			sel = def;
 		sess.navPagePaths = null;
+		sess.navPageTitles = null;
 		auto list = Json.emptyArray;
 		foreach (i, p; pages)
 		{
 			sess.navPagePaths ~= p.urlPath;
+			sess.navPageTitles ~= p.title;
 			list ~= jo("title", p.title, "icon", iconSrc(p.icon), "urlPath", i == def ? "" : p.urlPath, "section", p.section,
 				"badge", p.badge);
 		}
@@ -184,13 +186,25 @@ mixin template PageElements()
 		return pages[sel];
 	}
 
-	/// `st.switch_page` — switch to another page (by url path or title) and rerun.
+	/// `st.switch_page` — switch to another page and rerun. `page` is a page's url path (`"config"`) or
+	/// its title (`"Settings"`); anything else is turned into a url path (`"My page"` → `"my-page"`).
 	void switchPage(string page)
 	{
 		auto target = slugify(page);
-		foreach (p; sess.navPagePaths)
+		bool found;
+		foreach (i, p; sess.navPagePaths) // an exact url path wins over a title
 			if (p == page)
+			{
 				target = p;
+				found = true;
+			}
+		if (!found)
+			foreach (i, t; sess.navPageTitles)
+				if (t == page && i < sess.navPagePaths.length)
+				{
+					target = sess.navPagePaths[i];
+					break;
+				}
 		sess.pagePath = target;
 		sess.send(jo("type", "set_page", "urlPath", target));
 		rerun();

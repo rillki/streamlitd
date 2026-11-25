@@ -24,7 +24,7 @@ void app(St st)
 			auto bio = textArea("Bio", "Hello!", height: 100);
 			auto age = numberInput("Age", 30, minValue: 0, maxValue: 120);
 			auto weight = numberInput("Weight (kg)", 70.5, step: 0.5);
-			auto level = slider("Level", 0, 100, 25);
+			auto level = slider("Level", 0, 100, 25, format: "%d%%");
 			auto rng = slider("Price range", 0.0, 100.0, [20.0, 80.0], step: 1.0);
 			auto size = selectSlider("T-shirt size", ["XS", "S", "M", "L", "XL"], 2);
 			text(format("name=%s pwdlen=%d age=%d weight=%.1f level=%d range=%.0f-%.0f size=%s bio=%s",

@@ -182,6 +182,7 @@ final class AppSession
 	string[string] queryParams;
 	string pagePath;
 	package string[] navPagePaths;
+	package string[] navPageTitles; // the same pages' titles (st.switchPage by title)
 	/// Breadcrumb trail of the current page from `st.navigation` ([{label, urlPath}]), for `st.breadcrumbs()`.
 	package Json navCrumbs;
 

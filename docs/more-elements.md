@@ -6,7 +6,7 @@ ones. `examples/widgets` shows most of them in its **More** tab, and `examples/b
 in a dashboard.
 
 The page's own building blocks (top navigation, header bar, footer, banners, user menu,
-breadcrumbs) are in [Layout & navigation](layout-and-navigation.md#app-shell-header-bar-footer-and-banners).
+breadcrumbs) are in [Navigation and the app shell](navigation.md#app-shell-header-bar-footer-and-banners).
 
 | Element | Call |
 |---|---|
@@ -28,7 +28,7 @@ breadcrumbs) are in [Layout & navigation](layout-and-navigation.md#app-shell-hea
 | [Proportion bar](#proportion-bar) | `proportionBar(values, labels, colors, format)` |
 | [Feed](#feed) | `feed(FeedItem[])` |
 | [Calendar grid](#calendar-grid) | `GridEvent calendarGrid(GridRow[], GridItem[], start, end, unit, ...)` |
-| Rerun / appearance buttons | `rerunButton(label, icon)`, `settingsButton(label, icon)`: the header's rerun and appearance buttons anywhere ([Header controls](layout-and-navigation.md#header-controls-rerun-and-appearance)) |
+| Rerun / appearance buttons | `rerunButton(label, icon)`, `settingsButton(label, icon)`: the header's rerun and appearance buttons anywhere ([Header controls](navigation.md#header-controls-rerun-and-appearance)) |
 
 ## Menu button
 
@@ -253,7 +253,7 @@ st.proportionBar([1_135.0, 450.0, 2_100.0], ["Overdue", "Due this week", "Not du
 
 A bar split in proportion to the values, with a legend that shows each value and its percentage
 (which is also what screen readers read). `format` is a number format as in
-[column configuration](data-and-charts.md#column-configuration-totals-and-colours).
+[column configuration](data-and-tables.md#column-configuration-totals-and-colours).
 
 ## Feed
 
@@ -302,8 +302,9 @@ it. Rows with a `parent` are shown under it when it is opened (`expanded:` level
 
 Bad data doesn't break the page: a range over ten years (say, from a mistyped 9999-12-31) is cut to
 the ten years around `today`, and items that end before they start are left out. A note under the
-grid says so, and the log has it too. Mistakes in the code (an unknown row, a bad `unit` or
-`shape`, `end` before `start`) still raise an error.
+grid says so, and the log has it too. Mistakes in the code still raise an error: an item in an
+unknown row, a row with an unknown `parent`, two rows with the same id, a bad `unit` or `shape`, or
+the grid's own `end` before its `start`.
 
 **Rows** (`GridRow(id, label, parent, summary, progress, expected)`):
 - the summary column shows `summary` text and a bar for `progress` (0–1);
@@ -328,4 +329,4 @@ grid says so, and the log has it too. Mistakes in the code (an unknown row, a ba
 - **Keyboard:** one Tab stop; ←/→ move along a row, ↑/↓ to the nearest item in the next row,
   Enter opens.
 - **Legend:** add one with [`st.legend`](#legend).
-- **Tests:** `at.trigger("plan", Json([...]))` sends a click.
+- **Tests:** `at.trigger("plan", Json(["kind": Json("item"), "item": Json("d3"), "row": Json("rocket")]))` sends a click, with the fields of `GridEvent`.

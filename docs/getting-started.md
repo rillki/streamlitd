@@ -84,6 +84,7 @@ dub run --compiler=ldc2
   You can now view your streamlitd app in your browser.
 
   Local URL: http://localhost:8501/
+  Listening on all network interfaces, port 8501
 ```
 
 Open the URL. Type a name, move the slider, click **Greet**. Every interaction **reruns `app`
@@ -110,7 +111,7 @@ dub run --compiler=ldc2 -- --port 8080 --design terminal --color-scheme ocean
 | `--script-threads` | worker threads for scripts (`-1` = CPU cores, `0` = single-threaded) |
 | `--quiet`, `-q` | no startup banner |
 
-The full list is in [Configuration](configuration.md).
+These are the common ones; the full list is in [Configuration](configuration.md#command-line-flags).
 
 ## 6. Project layout
 

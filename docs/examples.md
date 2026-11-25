@@ -4,7 +4,7 @@ The [`examples/`](../examples) folder has two kinds of apps:
 
 - **Small examples** (`hello`, `widgets`, `data`, …) show one area each, in a single file.
   [examples/README.md](../examples/README.md) lists every example with a screenshot.
-- **Larger apps** (this page) are realistic, multi-page programs of 500–1,100 lines, split into
+- **Larger apps** (this page) are realistic, multi-page programs of roughly 700–1,400 lines, split into
   modules, with their own unit tests and browser tests. Read them to see how the pieces fit together
   in a real app, and copy their structure for your own.
 
@@ -22,9 +22,10 @@ Run one with:
 cd examples/helpdesk && dub run --compiler=ldc2
 ```
 
-Then open <http://localhost:8501>. On their first start, the apps create demo data under their
-`data/` folder. Each app reads its data file's path from an environment variable
-(`HELPDESK_DATA`, `PLANNING_DATA`, `TODO_DATA`, `GANTT_DATA`). The tests use it to start from fresh
+Then open <http://localhost:8501>. On their first start, `helpdesk`, `planning`, `todo` and `gantt`
+create demo data under their `data/` folder (`monitor` keeps its samples in memory). Each reads its
+data file's path from an environment variable (`HELPDESK_DATA`, `PLANNING_DATA`, `TODO_DATA`,
+`GANTT_DATA`). The tests use it to start from fresh
 data. `planning`, `todo` and `gantt` also take a fixed "today" (`PLANNING_TODAY=2026-11-18`, …),
 so their tests always see the same closed months and late tasks.
 
@@ -79,8 +80,8 @@ version, instead of overwriting it.
 
 ![todo](images/example-todo.png)
 
-A TODO app where each person signs up and gets their own lists. Sign up with the demo login
-**`alice` / `streamlitd-demo`** (or any other). It needs no configured users:
+A TODO app where each person signs up and gets their own lists. No account exists until you make
+one: sign up, for example as **`alice` / `streamlitd-demo`**. It needs no configured users:
 `[auth] registration = "open"` puts a sign-up link on the login page, passwords are hashed
 automatically, and the first account becomes the administrator
 ([Authentication](authentication.md)).
@@ -145,12 +146,13 @@ A live operations monitor for five services.
 
 ## Structuring a larger app
 
-All five apps share one layout:
+All five apps share one layout (`monitor` has `metrics.d`, its in-memory samples, instead of a
+`store.d` with a file; only `helpdesk` and `todo` need a `.streamlitd/` folder):
 
 ```text
 examples/<name>/
   dub.json                 targetType executable, mainSourceFile source/app.d
-  .streamlitd/config.toml  settings (and secrets.toml with demo users, where needed)
+  .streamlitd/config.toml  settings, where needed (and secrets.toml with demo users)
   source/app.d             the shell: page config, navigation, badges, user menu, mixin StreamlitMain
   source/<name>/store.d    the data: types, a store shared by all sessions, demo data
   source/<name>/ui.d       helpers the pages share: column configs, formats, dialogs
@@ -239,11 +241,12 @@ instead signs up a new user per test. [Testing](testing.md) has the details.
 ## Pitfalls
 
 Things these apps ran into, and their fixes. The first group came from attacking the apps as a
-malicious user would:
+malicious user would; the general rules are collected in
+[Security and performance](security-and-performance.md#checklist-for-shared-apps):
 
 - **User text rendered as Markdown.** A title like `![x](http://evil/p.png)` became an image that
   every other agent's browser fetched. Wrap what people typed in `escapeMarkdown` wherever it goes
-  into Markdown ([User text in Markdown](concepts.md#user-text-in-markdown)). As a safety net,
+  into Markdown ([User text in Markdown](security-and-performance.md#user-text-in-markdown)). As a safety net,
   `[server] externalImages = false` blocks images from other sites altogether.
 - **The browser's limits aren't limits.** A client can send any widget value, any number of
   editor rows and any JSON to an API. So the stores check everything again:
@@ -275,7 +278,7 @@ And from building them:
 - **A dialog opened from session state comes back.** × and Esc close it in the browser, but the
   session value stays, so the next full rerun opens it again. Pass the key as `openKey:`: × and Esc
   remove it, and `d.closeDialog()` closes the dialog after Save
-  ([Dialogs](layout-and-navigation.md#dialogs)).
+  ([Dialogs](layout.md#dialogs)).
 - **A dialog opened from a selection.** "If a row is selected, open the editor" opens it in every run
   while the row stays selected. Check `sel.changed` (true only in the run of the change) or use
   the table's `onChange`.

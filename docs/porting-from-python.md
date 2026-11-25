@@ -178,7 +178,7 @@ options are ignored with a warning. See [Configuration](configuration.md).
 
 Python apps that put user input into `st.markdown` render it as Markdown, and so would a direct
 port. Where people see each other's text, wrap it in `escapeMarkdown`
-([User text in Markdown](concepts.md#user-text-in-markdown)). For exports opened in Excel, use
+([User text in Markdown](security-and-performance.md#user-text-in-markdown)). For exports opened in Excel, use
 `toCsv(',', true)` (the tables' "CSV" download button does this by itself). `[server] externalImages =
 false` blocks images from other sites as a safety net. [Example apps](examples.md#pitfalls) lists
 more of what a shared app must check.
@@ -188,7 +188,7 @@ more of what a shared app must check.
 The Python pattern `if st.session_state.editing: edit_dialog()` reopens the dialog after × in
 streamlitd too. Pass the key instead: `st.dialog(..., openKey: "editing")` shows the dialog while
 the key is set, × and Esc remove it, and `d.closeDialog()` closes it after Save
-([Dialogs](layout-and-navigation.md#dialogs)).
+([Dialogs](layout.md#dialogs)).
 
 ### What streamlitd adds for business apps
 
@@ -197,7 +197,7 @@ formats, totals, colours, selection and tree rows; a calendar/schedule grid; nes
 folding sidebar with badges; link cards; KPI tiles with trends; legends, proportion bars, feeds and
 empty states; exports built on click; `st.context` cookies for single sign-on; segmented controls
 that cannot be cleared; keyed widgets that keep their value across pages. See
-[More elements](more-elements.md) and [Data & charts](data-and-charts.md).
+[More elements](more-elements.md), [Data and tables](data-and-tables.md) and [Charts, maps and media](charts-and-media.md).
 
 ### A larger app
 

@@ -226,6 +226,32 @@ unittest
 	assert(at.headings == ["Page one"]);
 }
 
+// st.switchPage by title finds a page with its own url path; an exact url path works too
+void settingsPage(St st) { st.title("Settings page"); }
+void homePage(St st)
+{
+	st.title("Home page");
+	if (st.button("By title")) st.switchPage("Settings");
+	if (st.button("By path")) st.switchPage("config");
+}
+void titledNavApp(St st)
+{
+	st.navigation([Page(&homePage, "Home"), Page(&settingsPage, "Settings", urlPath: "config")]).run(st);
+}
+
+unittest
+{
+	auto at = new AppTest(&titledNavApp).run();
+	assert(at.headings == ["Home page"]);
+	at.click("By title").run();
+	assert(at.headings == ["Settings page"] && at.sess.pagePath == "config", at.sess.pagePath);
+	at.sess.pagePath = "";
+	at.run();
+	assert(at.headings == ["Home page"]);
+	at.click("By path").run();
+	assert(at.headings == ["Settings page"]);
+}
+
 // ---------------------------------------------------------------- chat
 
 void chatApp(St st)

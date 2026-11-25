@@ -17,6 +17,10 @@ test("text, number and slider inputs", async ({ page }) => {
     await s.press("End");
   });
   await expect(leftText(page)).toContainText("name=Bob pwdlen=6 age=31 weight=80.0 level=100");
+  // format: "%d%%" (printf-style: %% is a percent sign)
+  const level = widget(page, "slider", "Level");
+  await expect(level.locator(".slider-value")).toHaveText("100%");
+  await expect(level.locator(".slider-minmax")).toHaveText("0%100%");
   await rerun(page, async () => {
     const s = widget(page, "select_slider", "T-shirt size").locator("input[type=range]");
     await s.focus();

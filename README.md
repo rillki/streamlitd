@@ -74,7 +74,7 @@ blueprint, notebook, cyberpunk, undersea, synthwave, parchment and art deco), ea
   - worker threads, so CPU-heavy sessions don't block other users
   - `config.toml` and `secrets.toml` (existing `.streamlit/` files work)
   - base URL path for reverse proxies, origin checks, session limits
-  - Docker image, health endpoint
+  - a Dockerfile, a health endpoint
 - **Auth:** sign-up with automatic password hashing (the first account is admin), invites or
   approval, roles (`st.user.hasRole`, `st.requireRole`), a ready-made admin panel (`st.userAdmin()`),
   account page, login throttling, CLI user commands; plus users in `secrets.toml` and OIDC (Google,
@@ -83,11 +83,13 @@ blueprint, notebook, cyberpunk, undersea, synthwave, parchment and art deco), ea
   bar, user menu, footer and banners; menu buttons, pagination, cards, stepper, timeline, tags, tree
   select, date ranges, a calendar/schedule grid, KPI trends, feeds, legends, nested dialogs, folding
   sidebar sections with badges, exports built on click and `st.context`:
-  [Layout](docs/layout-and-navigation.md), [More elements](docs/more-elements.md).
+  [Navigation](docs/navigation.md), [More elements](docs/more-elements.md).
 - **Many users at once:** sessions are isolated per tab and run on worker threads. Caches compute a
   value once for everybody, and `blocking(...)` keeps slow drivers from holding up other users. A
-  load test runs 200 simultaneous sessions.
-- **Custom components** compatible with Streamlit's component protocol.
+  load test runs 100 simultaneous sessions on two threads.
+- **Your own UI:** native widgets and elements in plain JavaScript that follow the theme
+  ([Custom UI elements](docs/custom-elements.md)), and iframe components compatible with Streamlit's
+  component protocol.
 - **Extensible:** add your own color schemes, design styles and native widgets, in D or in
   `config.toml`: [Extending](docs/extending.md).
 - **JSON API endpoints** next to the UI (FastAPI-style typed REST interfaces via vibe.d), on the same
@@ -106,15 +108,14 @@ blueprint, notebook, cyberpunk, undersea, synthwave, parchment and art deco), ea
 
 | | |
 |---|---|
-| [Getting started](docs/getting-started.md) | install, first app, project layout |
-| [Tutorial](docs/tutorial.md) | build a dashboard step by step |
-| [Examples](examples/README.md) · [Example apps guide](docs/examples.md) | every example with a screenshot (demo login: alice / streamlitd-demo); five larger apps (helpdesk, purchase planning, TODO, Gantt planner, live monitor) and how to structure your own |
-| [Core concepts](docs/concepts.md) | reruns, state, callbacks, forms, fragments, caching, threads |
-| [Layout & navigation](docs/layout-and-navigation.md) · [Data & charts](docs/data-and-charts.md) · [Icons](docs/icons.md) · [Theming](docs/theming.md) | guides |
-| [Configuration](docs/configuration.md) · [Deployment](docs/deployment.md) (Docker, nginx, systemd) · [Authentication](docs/authentication.md) | running in production |
-| [Custom components](docs/custom-components.md) · [Extending](docs/extending.md) · [JSON API endpoints](docs/api-endpoints.md) · [Testing](docs/testing.md) | extending and testing |
-| [Porting from Python](docs/porting-from-python.md) · [Cheat sheet](docs/cheatsheet.md) · [API reference](docs/api-reference.md) | reference |
-| [Troubleshooting](docs/troubleshooting.md) · [Architecture](docs/architecture.md) | FAQ and internals |
+| [Getting started](docs/getting-started.md) · [Tutorial](docs/tutorial.md) · [Core concepts](docs/concepts.md) | install and first app; a dashboard step by step; reruns, state, callbacks, forms, fragments, caching |
+| [Examples](examples/README.md) · [Example apps guide](docs/examples.md) | every example with a screenshot; five larger apps (helpdesk, purchase planning, TODO, Gantt planner, live monitor) and how to structure your own |
+| [Elements & widgets](docs/elements-and-widgets.md) · [More elements](docs/more-elements.md) · [Layout](docs/layout.md) · [Navigation](docs/navigation.md) | building pages |
+| [Data & tables](docs/data-and-tables.md) · [Charts & media](docs/charts-and-media.md) · [Icons](docs/icons.md) · [Theming](docs/theming.md) | data, charts and looks |
+| [Custom UI elements](docs/custom-elements.md) · [Iframe components](docs/custom-components.md) · [Extending](docs/extending.md) · [JSON API endpoints](docs/api-endpoints.md) | your own widgets, schemes, designs and endpoints |
+| [Configuration](docs/configuration.md) · [Deployment](docs/deployment.md) · [Authentication](docs/authentication.md) · [Custom user stores](docs/custom-user-stores.md) · [Security & performance](docs/security-and-performance.md) · [Testing](docs/testing.md) | running in production |
+| [Porting from Python](docs/porting-from-python.md) · [Cheat sheet](docs/cheatsheet.md) · [API reference](docs/api-reference.md) · [Troubleshooting](docs/troubleshooting.md) | reference |
+| [Architecture](docs/architecture.md) · [Contributing](docs/contributing.md) | for contributors |
 
 ## Requirements
 
@@ -131,14 +132,16 @@ examples/            runnable apps: hello, widgets, data, multipage, themes, pro
                      and larger ones: helpdesk, planning, todo, gantt, monitor (examples/README.md)
 docs/                documentation and screenshots
 tests/unit/          headless AppTest suites (dub test)
-tests/e2e/           Playwright end-to-end tests and the screenshot script
+tests/e2e/           Playwright end-to-end tests, the UI audit and the screenshot script
+tests/load/          the load test (many sessions at once)
+tests/default-build/ checks that a default build leaves out the opt-in libraries and unused icons
 tools/               asset list, icon and font, API docs and doc-snippet generators/checkers
 ```
 
 ## Tests
 
 ```sh
-./run-tests.sh      # D unit tests + Playwright e2e tests + compile every doc snippet
+./run-tests.sh      # unit tests, the larger examples' tests, the default-build check, doc snippets, e2e tests, load test
 ```
 
 ## License

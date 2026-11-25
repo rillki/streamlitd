@@ -72,7 +72,7 @@ session doesn't block the others), images from other sites blocked (`externalIma
 
 ### auth
 Login with users from `secrets.toml` (**alice / streamlitd-demo**) and single sign-on (the "Mock SSO"
-button appears only while the tests' mock provider runs), a user menu, and an admin panel.
+button appears only while the tests' mock provider runs), a user menu, and an admin panel where alice manages the users who signed in with SSO.
 
 ![auth](../docs/images/login.png)
 
@@ -97,13 +97,14 @@ A dashboard and a JSON REST API on the same port, sharing their data
 
 ### custom
 The app's own color schemes, design style and native widgets (a star rating), registered in D and
-in `config.toml` ([Extending](../docs/extending.md)).
+in `config.toml` ([Extending](../docs/extending.md), [Custom UI elements](../docs/custom-elements.md)).
 
 ![custom](../docs/images/example-custom.png)
 
 ### business
 A purchasing dashboard: KPI tiles with trends, configured and tree tables, a folding sidebar with
-badges, link cards, a notification feed, an order calendar, exports built on click.
+badges, link cards, a notification feed, an order calendar, exports built on click, and `st.context`
+(request headers, cookies, language, time zone).
 
 ![business](../docs/images/example-business.png)
 

@@ -7,7 +7,8 @@ Settings come from four sources. Later sources override earlier ones:
    - `~/.streamlitd/config.toml` (per user)
    - `.streamlit/config.toml` (an existing Streamlit config, read for easier migration)
    - `.streamlitd/config.toml` (the project config)
-3. **Environment variables** `STREAMLITD_SERVER_*`, `STREAMLITD_THEME_*`
+3. **Environment variables** `STREAMLITD_PORT`, `STREAMLITD_SERVER_*`, `STREAMLITD_THEME_*`, `STREAMLITD_UI_*`,
+   `STREAMLITD_API_*` and `STREAMLITD_AUTH_*` ([list](#environment-variables))
 4. **Command-line flags**
 
 Paths are relative to the **working directory** the app is started from. Use
@@ -55,7 +56,7 @@ baseRadius = "6px"           # also font, headingFont, codeFont, strokeWidth, ba
 js = "ui/rating.js"
 css = "ui/rating.css"
 
-[ui]                         # header controls, see layout-and-navigation.md
+[ui]                         # header controls, see layout.md
 rerunButton = "header"       # --rerun-button: header | menu (one ⋮ menu) | hidden
 settingsButton = "header"    # --settings-button: the appearance (gear) button, same values
 rerunShortcut = true         # false = the R key does not rerun (--no-rerun-shortcut)
@@ -86,9 +87,16 @@ file replaces the whole definition. They are registered when the server starts; 
 or a missing file stops the app with an error.
 
 Unknown keys and sections (for example Streamlit's `runOnSave` or `[browser]`) are ignored, with a
-warning at startup. An existing `.streamlit/config.toml` can stay as it is.
+warning at startup. An existing `.streamlit/config.toml` can stay as it is. Two sections are read as
+they are, without that warning: `[map]` (unknown keys are skipped) and `[auth]` (see
+[Authentication](authentication.md#settings)), so check their spelling.
 
 ## Environment variables
+
+Every setting below has a variable; the others (lists such as `allowedOrigins` and `imageSources`,
+`[theme] allowSwitch`, `chartColors`, `[map]`, the schemes, designs and elements) are set in
+`config.toml` only. On/off settings accept `true`/`false`, `1`/`0`, `yes`/`no` and `on`/`off`
+(any case); anything else (`2`, `maybe`) stops the server with an error.
 
 | Variable | Same as |
 |---|---|
@@ -109,20 +117,6 @@ warning at startup. An existing `.streamlit/config.toml` can stay as it is.
 | `STREAMLITD_API_DOCSPATH`, `_SPECPATH`, `_TITLE`, `_VERSION` | `[api] docsPath`, `specPath`, `title`, `version` |
 | `STREAMLITD_THEME_DESIGN`, `_SCHEME` (or `_PRESET`), `_MODE`, `_BASE` | `[theme] design`, `scheme`, `mode`, `base` |
 | `STREAMLITD_THEME_PRIMARYCOLOR`, `_BACKGROUNDCOLOR`, `_SECONDARYBACKGROUNDCOLOR`, `_TEXTCOLOR`, `_FONT`, `_HEADINGFONT`, `_CODEFONT`, `_BASERADIUS` | the theme tokens |
-
-## Blocking images from other sites
-
-`externalImages = false` sends a Content-Security-Policy with the page that lets it load images
-only from the app itself, from `data:`/`blob:` URLs, from the map tile server (`[map] tileUrl`) and
-from the origins in `imageSources`. A Markdown image in text someone typed
-(`![x](https://tracker.example/p.png)`) then never loads, even where an app forgot
-`escapeMarkdown` ([User text in Markdown](concepts.md#user-text-in-markdown)). Only images are
-restricted: scripts and styles are not. HTML components (`st.components.html`) run
-inside the page's policy, so their images follow the same rule; `st.iframe` pages from other sites
-have their own.
-
-Images your app shows by URL from another site (`st.image("https://cdn.example.com/a.png")`,
-profile pictures from a single sign-on provider) need their origin in `imageSources`.
 
 ## Command-line flags
 
@@ -174,8 +168,8 @@ streamlitd library it depends on):
 ```
 
 Everything else is always there: Vega-Lite (the other charts), KaTeX (math in Markdown),
-highlight.js (code blocks) and marked (Markdown); the browser loads each only when a page needs
-it. Icons are built in one by one: see [Icons](icons.md#only-the-icons-an-app-uses-are-built-in).
+highlight.js (code blocks), marked (Markdown) and the fonts of the themed design styles. The
+browser loads marked with every page, and the others only when a page needs them. Icons are built in one by one: see [Icons](icons.md#only-the-icons-an-app-uses-are-built-in).
 
 ## Secrets: `secrets.toml`
 
