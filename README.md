@@ -21,7 +21,9 @@ mixin StreamlitMain!app;
 ```
 
 ```sh
-dub run                          # → http://localhost:8501
+dub init -n myapp && cd myapp && dub add streamlitd    # streamlitd from the dub registry
+# put the code above in source/app.d, then
+dub run --compiler=ldc2                                # → http://localhost:8501
 ```
 
 📚 **Documentation:** [docs/](docs/README.md) has the [getting started](docs/getting-started.md) guide, the

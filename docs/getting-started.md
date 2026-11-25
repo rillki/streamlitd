@@ -25,27 +25,23 @@ shell (it also sets `DC`).
 
 ## 2. Create a project
 
-streamlitd is not on the dub registry yet. Depend on it by path (or by git URL):
+streamlitd is on the [dub registry](https://code.dlang.org/packages/streamlitd):
 
 ```sh
-mkdir myapp && cd myapp
-cat > dub.json <<'JSON'
-{
-    "name": "myapp",
-    "targetType": "executable",
-    "dependencies": {
-        "streamlitd": { "path": "../streamlitd" }
-    }
-}
-JSON
-mkdir source
+dub init -n myapp        # a new executable project: dub.json and source/app.d
+cd myapp
+dub add streamlitd       # adds the latest streamlitd to dub.json ("streamlitd": "~>1.1.0")
 ```
 
-To use a git checkout instead of a local path, use `"streamlitd": { "repository": "git+https://your.git.server/streamlitd.git", "version": "<commit-sha>" }`.
+`-n` takes dub's defaults without asking questions. dub downloads streamlitd and vibe.d on the first
+build.
+
+To work on streamlitd itself, use a local checkout instead: `"streamlitd": { "path": "../streamlitd" }`
+in `dub.json`, or register the checkout once with `dub add-local ../streamlitd`.
 
 ## 3. Write your first app
 
-`source/app.d`:
+Replace the generated `source/app.d` with:
 
 <!-- compile -->
 ```d

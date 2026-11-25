@@ -83,9 +83,8 @@ docker run -d --name sales -p 8501:8501 \
   sales-dashboard
 ```
 
-**Your own project.** The build context must contain both your app and streamlitd. With the
-path dependency from [Getting started](getting-started.md) (`"path": "../streamlitd"`), build from the
-folder that holds both:
+**Your own project.** The build context must contain both your app and streamlitd. With a path
+dependency on a local checkout (`"path": "../streamlitd"`), build from the folder that holds both:
 
 ```sh
 cd ~/projects                        # contains streamlitd/ and myapp/
@@ -96,8 +95,8 @@ Docker reads `.dockerignore` from the root of the build context (here `~/project
 `streamlitd/`: add one there (excluding `**/secrets.toml`, `**/.dub`, `**/.streamlitd/users.json`)
 so secrets don't even reach the build stage.
 
-If your `dub.json` takes streamlitd from git or a registry instead, copy the Dockerfile next to it and
-use `APP=.`.
+If your `dub.json` takes streamlitd from git or the dub registry instead, copy the Dockerfile next to
+it and use `APP=.`.
 
 **State.** Anything the app writes at run time (data files, `.streamlitd/users.json`) is lost with the
 container unless it is on a volume:
