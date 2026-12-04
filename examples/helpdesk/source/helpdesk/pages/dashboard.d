@@ -48,7 +48,7 @@ void dashboard(St st)
 		string[] days;
 		foreach (i; 0 .. 7)
 			days ~= SysTime(unixTimeToStdTime(t0 - (6 - i) * 86_400), UTC()).toISOExtString[5 .. 10];
-		cols[0].barChart(new DataFrame().addColumn("day", days).addColumn("tickets", perDay), x: "day", y: ["tickets"], height: 220);
+		cols[0].barChart(frame("day", days, "tickets", perDay), x: "day", y: ["tickets"], height: 220);
 		cols[1].subheader("Recent activity");
 		FeedItem[] items;
 		foreach (a; s.activity(6))

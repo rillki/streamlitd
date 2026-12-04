@@ -6,7 +6,6 @@ import std.traits;
 import vibe.data.json;
 
 import streamlitd.util;
-import streamlitd.dataframe : DataFrame;
 
 /// Handle returned by `st.progress`; call `.progress(...)` to update it.
 final class ProgressBar
@@ -443,10 +442,15 @@ mixin template Elements()
 			alias A = typeof(a);
 			static if (isSomeString!A)
 				pending ~= (pending.length ? " " : "") ~ a.to!string;
-			else static if (is(A : DataFrame))
+			else static if (is(A : imported!"pandaframe.frame".DataFrame))
 			{
 				flush();
 				dataframe(a);
+			}
+			else static if (is(A : imported!"pandaframe.series".Series))
+			{
+				flush();
+				dataframe(a.toFrame);
 			}
 			else static if (is(A == Json))
 			{

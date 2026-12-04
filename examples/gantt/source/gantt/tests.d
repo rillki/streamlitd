@@ -103,7 +103,7 @@ unittest // the table: grouped, a click opens the editor once
 {
 	auto s = fresh();
 	auto df = taskFrame(s);
-	assert(df.length == 11 && df.cell(2, "task").get!string == "◆ Requirements signed off");
+	assert(df.length == 11 && cellJson(df, 2, "task").get!string == "◆ Requirements signed off");
 	auto at = new AppTest(&tablePage).run();
 	assert(!at.exceptions.length, at.exceptions.to!string);
 	at.selectRows("task-table", 6).run(); // Content migration

@@ -63,7 +63,7 @@ blueprint, notebook, cyberpunk, undersea, synthwave, parchment and art deco), ea
   - pills, segmented control, feedback
 - **Layout:** sidebar, columns, tabs, expanders, containers, popovers, `st.empty`, dialogs,
   status containers, **fragments** with `runEvery` auto-refresh.
-- **Data:** a `DataFrame` type (structs, CSV, JSON; filter, sort, groupBy).
+- **Data:** tables and charts take a [pandaframe](https://code.dlang.org/packages/pandaframe) `DataFrame` (pandas for D: CSV, JSON, structs; masks, sorting, groupBy, merges, time series).
   - **Tables:** interactive tables with column configuration (formats, colours, heat maps, pinned
     and grouped columns), totals rows, row/cell selection and tree rows (`groupBy`).
   - **Editing and charts:** a data editor with typed column editors; Vega-Lite charts, Plotly,
@@ -127,7 +127,7 @@ blueprint, notebook, cyberpunk, undersea, synthwave, parchment and art deco), ea
 ## Repository layout
 
 ```
-source/streamlitd/   the library (server, session, St API, DataFrame, charts, auth, ...)
+source/streamlitd/   the library (server, session, St API, tables, charts, auth, ...)
 assets/              frontend: index.html, app.js, style.css, designs.css, vendor/ (bundled JS libraries),
                      fonts/ (design fonts), icons/ (Material Symbols path data)
 examples/            runnable apps: hello, widgets, data, multipage, themes, prod, fragments, extras, auth, accounts, tutorial, api, custom, business,

@@ -13,15 +13,7 @@ alias C = ColumnConfig;
 /// Purchases per manager, supplier and brand (stands in for a database query).
 DataFrame purchases()
 {
-	return new DataFrame()
-		.addColumn("manager", ["Ann", "Ann", "Ann", "Ann", "Bob", "Bob", "Bob"])
-		.addColumn("supplier", ["ACME", "ACME", "Globex", "Globex", "Initech", "Initech", "Umbrella"])
-		.addColumn("brand", ["Rocket", "Anvil", "Gizmo", "Widget", "Stapler", "Printer", "Shield"])
-		.addColumn("plan", [1_500.0, 800.0, 1_000.0, 400.0, 300.0, 1_400.0, 900.0])
-		.addColumn("fact", [1_200.0, 650.0, 980.0, 520.0, 210.0, 1_500.0, 450.0])
-		.addColumn("debt", [300.0, 0.0, 120.0, 40.0, 0.0, 600.0, 75.0])
-		.addColumn("overdue", [12, 0, 3, 0, 0, 21, 5])
-		.addColumn("id", ["b1", "b2", "b3", "b4", "b5", "b6", "b7"]);
+	return frame("manager", ["Ann", "Ann", "Ann", "Ann", "Bob", "Bob", "Bob"], "supplier", ["ACME", "ACME", "Globex", "Globex", "Initech", "Initech", "Umbrella"], "brand", ["Rocket", "Anvil", "Gizmo", "Widget", "Stapler", "Printer", "Shield"], "plan", [1_500.0, 800.0, 1_000.0, 400.0, 300.0, 1_400.0, 900.0], "fact", [1_200.0, 650.0, 980.0, 520.0, 210.0, 1_500.0, 450.0], "debt", [300.0, 0.0, 120.0, 40.0, 0.0, 600.0, 75.0], "overdue", [12, 0, 3, 0, 0, 21, 5], "id", ["b1", "b2", "b3", "b4", "b5", "b6", "b7"]);
 }
 
 FeedItem[] notifications()
@@ -40,9 +32,9 @@ void overview(St st)
 	auto period = st.segmentedControl("Period", ["Week", "Month", "Quarter"], 1, key: "period", required: true);
 	auto df = purchases();
 	auto kpi = st.columns(3);
-	kpi[0].metric("Fact", format("%,.0f €", df.sum("fact")), "+4.2%", chartData: [4.8, 5.0, 5.1, 4.9, 5.3, 5.51],
+	kpi[0].metric("Fact", format("%,.0f €", df["fact"].sum()), "+4.2%", chartData: [4.8, 5.0, 5.1, 4.9, 5.3, 5.51],
 		caption: "was 5,288 € last " ~ period.to!string, border: true);
-	kpi[1].metric("Debt", format("%,.0f €", df.sum("debt")), "-12%", deltaColor: "inverse", chartData: [1.6, 1.5, 1.4, 1.3, 1.1, 1.135],
+	kpi[1].metric("Debt", format("%,.0f €", df["debt"].sum()), "-12%", deltaColor: "inverse", chartData: [1.6, 1.5, 1.4, 1.3, 1.1, 1.135],
 		chartType: "area", border: true);
 	kpi[2].metric("Overdue suppliers", 3, "+1", deltaColor: "inverse", chartData: [1.0, 2, 2, 3, 2, 3], chartType: "bar", border: true);
 	st.details([["Suppliers", "4"], ["Brands", "7"], ["Managers", "2"], ["Updated", "09:12"]], inline: true);
@@ -80,13 +72,13 @@ void suppliers(St st)
 	st.legend([LegendItem("Overdue more than 14 days", "error"), LegendItem("Overdue", "warning"),
 		LegendItem("More purchases", "primary")], "Colours");
 	if (sel.keys.length)
-		st.info("Selected brand **" ~ df.cell(sel.rows[0], "brand").get!string ~ "** (" ~ sel.keys[0].get!string ~ ")");
+		st.info("Selected brand **" ~ cellJson(df, sel.rows[0], "brand").get!string ~ "** (" ~ sel.keys[0].get!string ~ ")");
 	else if (sel.group.length)
 		st.info("Selected group **" ~ sel.group.join(" › ") ~ "**");
 
 	st.subheader("Export");
 	// built only when clicked, not on every run
-	st.downloadButton("Download CSV", () => purchases().toCsv(), "suppliers.csv", "text/csv", icon: ":material/download:");
+	st.downloadButton("Download CSV", () => csvText(purchases()), "suppliers.csv", "text/csv", icon: ":material/download:");
 }
 
 void inbox(St st)

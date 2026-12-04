@@ -20,10 +20,10 @@ package(monitor) Rule[] rulesFrom(DataFrame df, out string[] problems)
 	foreach (i; 0 .. df.length)
 	{
 		auto line = "Rule " ~ (i + 1).to!string ~ ": ";
-		auto svc = df.cell(i, "service").opt!string(null);
-		auto metric = df.cell(i, "metric").opt!string(null);
-		auto sev = df.cell(i, "severity").opt!string(null);
-		auto th = df.cell(i, "threshold");
+		auto svc = cellJson(df, i, "service").opt!string(null);
+		auto metric = cellJson(df, i, "metric").opt!string(null);
+		auto sev = cellJson(df, i, "severity").opt!string(null);
+		auto th = cellJson(df, i, "threshold");
 		if (!svc.length || !metric.length || !sev.length) { problems ~= line ~ "fill in every column."; continue; }
 		if (th.type != Json.Type.float_ && th.type != Json.Type.int_) { problems ~= line ~ "the threshold is missing."; continue; }
 		double v = th.type == Json.Type.int_ ? th.get!long : th.get!double;
@@ -80,7 +80,7 @@ void alertsPage(St st)
 		Json[][] rows;
 		foreach (r; m.rules)
 			rows ~= [Json(r.service), Json(r.metric), Json(r.threshold), Json(r.severity)];
-		auto edited = dataEditor(DataFrame.fromRows(["service", "metric", "threshold", "severity"], rows), key: "rules",
+		auto edited = dataEditor(frameFromJsonRows(["service", "metric", "threshold", "severity"], rows), key: "rules",
 			numRows: "dynamic", hideIndex: true, maxRows: maxRules, columnConfig: [
 				"service": C.select("Service", ["*"] ~ services.dup, required: true, help: "* = every service"),
 				"metric": C.select("Metric", metricNames.dup, required: true),

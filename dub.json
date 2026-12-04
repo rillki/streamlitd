@@ -1,33 +1,40 @@
 {
-	"name": "streamlitd",
-	"description": "Streamlit-like reactive web app framework for D",
-	"license": "MIT",
 	"authors": [
 		"Kirill Saidov"
 	],
-	"targetType": "library",
-	"dependencies": {
-		"vibe-d:http": "~>0.10.3",
-		"vibe-d:web": "~>0.10.3"
-	},
-	"stringImportPaths": [
-		"assets"
-	],
 	"configurations": [
 		{
-			"name": "library"
+			"name": "library",
+			"targetType": "library"
 		},
 		{
+			"importPaths": [
+				"source",
+				"tests/unit"
+			],
 			"name": "unittest",
-			"versions": ["StreamlitdApiDocs", "StreamlitdPlotly", "StreamlitdMaps"],
 			"sourcePaths": [
 				"source",
 				"tests/unit"
 			],
-			"importPaths": [
-				"source",
-				"tests/unit"
+			"targetType": "library",
+			"versions": [
+				"StreamlitdApiDocs",
+				"StreamlitdPlotly",
+				"StreamlitdMaps"
 			]
 		}
-	]
+	],
+	"dependencies": {
+		"pandaframe": "~>1.3.1",
+		"vibe-d:http": "~>0.10.3",
+		"vibe-d:web": "~>0.10.3"
+	},
+	"description": "Streamlit-like reactive web app framework for D",
+	"license": "MIT",
+	"name": "streamlitd",
+	"stringImportPaths": [
+		"assets"
+	],
+	"targetType": "library"
 }

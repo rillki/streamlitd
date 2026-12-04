@@ -93,7 +93,7 @@ random) or `shared` (everybody sees it). See [Threads and blocking](security-and
 ### How do I connect to a database?
 Create the connection or pool once with `cacheResource`, and query inside `app`. vibe.d drivers
 (`vibe-d-postgresql`, `vibe-mongodriver`) work in scripts, because worker threads have an event
-loop. Convert the results with `DataFrame.fromStructs` or `DataFrame.fromJson`.
+loop. Convert the results with `DataFrame.fromStructs` or `frameFromRecords`.
 
 ### Where do errors go?
 Errors in app code are shown in the page, with the stack trace. Server errors (bad config, failed

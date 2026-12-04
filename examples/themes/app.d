@@ -73,13 +73,10 @@ void app(St st)
 	st.success("A success message.");
 
 	auto x = iota(50).map!(i => i * 0.25).array;
-	auto df = new DataFrame()
-		.addColumn("x", x)
-		.addColumn("a", x.map!(v => sin(v)).array)
-		.addColumn("b", x.map!(v => cos(v)).array);
+	auto df = frame("x", x, "a", x.map!(v => sin(v)).array, "b", x.map!(v => cos(v)).array);
 	auto g = st.columns(2);
 	g[0].lineChart(df, x: "x", height: 240);
-	g[1].barChart(new DataFrame().addColumn("team", ["A", "B", "C", "D", "E"]).addColumn("score", [12, 19, 7, 15, 10]),
+	g[1].barChart(frame("team", ["A", "B", "C", "D", "E"], "score", [12, 19, 7, 15, 10]),
 		x: "team", height: 240);
 
 	auto t = st.tabs(["Table", "Form", "Code"]);

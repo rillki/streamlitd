@@ -64,7 +64,7 @@ or update the DOM yourself.
 ```d
 DataFrame loadSales(string path)
 {
-    return DataFrame.readCsv(path);       // column types are inferred: date, text, integer, number
+    return readCsv(path, dtype: ["date": DType.date]); // numbers are inferred; "date" holds dates
 }
 
 void app(St st)
@@ -89,13 +89,15 @@ returned frame (as step 6 does) is safe. Use `cacheData!(fn, 600)` for a 10-minu
         ["North", "South", "East", "West"]);
     auto product = st.sidebar.pills("Product", ["Widget", "Gadget", "Gizmo"]);   // null = none selected
 
-    auto view = sales.filter((Row r) =>
-        regions.canFind(r.get!string("region")) &&
-        (product is null || r.get!string("product") == product));
+    auto view = sales[sales["region"].isin(regions)];
+    if (product !is null)
+        view = view[view["product"].eq(product)];
 ```
 
 Widgets **return their current value**. When the user changes a filter, `app` reruns and
 `view` is recomputed with the new values. Everything below it updates automatically.
+The frame is [pandaframe](https://code.dlang.org/packages/pandaframe)'s, pandas for D: `sales["region"].isin(regions)`
+is a mask, as in pandas, and comparisons are methods (`eq`, `gt`, …) because D's operators must return `bool`.
 
 ![filters applied](images/tutorial-filters.png)
 
@@ -104,8 +106,8 @@ Widgets **return their current value**. When the user changes a filter, `app` re
 <!-- no-compile -->
 ```d
     auto m = st.columns(3);
-    m[0].metric("Revenue", format("$%,.0f", view.sum("revenue")));
-    m[1].metric("Units sold", format("%,.0f", view.sum("units")));
+    m[0].metric("Revenue", format("$%,.0f", view["revenue"].sum()));
+    m[1].metric("Units sold", format("%,d", view["units"].sum!long));
     m[2].metric("Orders", cast(long) view.length);
 ```
 
@@ -121,20 +123,20 @@ that column. Use `st.columns([2.0, 1, 1])` for relative widths.
     {
         auto c = columns(2);
         c[0].subheader("Revenue over time");
-        c[0].lineChart(view.groupBy("date", ["revenue"], "sum"), x: "date", height: 280);
+        c[0].lineChart(view.groupBy("date")[["revenue"]].sum(), height: 280);
         c[1].subheader("Units by region");
-        c[1].barChart(view.groupBy("region", ["units"], "sum"), x: "region", height: 280);
+        c[1].barChart(view.groupBy("region")[["units"]].sum(), height: 280);
     }
     with (tabs[1])
     {
-        dataframe(view.sortBy("date", false), height: 320, hideIndex: true,
+        dataframe(view.sortValues("date", ascending: false), height: 320, hideIndex: true,
             columnConfig: ["date": ColumnConfig.date("Date", format: "DD.MM.YYYY"),
                 "region": ColumnConfig.text("Region"), "product": ColumnConfig.text("Product"),
                 "units": ColumnConfig.number("Units", format: "%,d"),
                 "revenue": ColumnConfig.number("Revenue", format: "$%,.2f")],
             totals: ["date": "Total", "units": "sum", "revenue": "sum"]);
         // the CSV is built when the button is clicked, not on every run
-        downloadButton("Download CSV", () => view.toCsv(), "sales.csv", "text/csv");
+        downloadButton("Download CSV", () => csvText(view), "sales.csv", "text/csv");
     }
 ```
 
@@ -146,7 +148,7 @@ has its own CSV export. `:material/bar_chart:` in a label is an [icon](icons.md)
   the columns labels. The values stay numbers and dates, so sorting still works on them (see
   [Column configuration](data-and-tables.md#column-configuration-totals-and-colours)).
 - `totals` pins a row at the bottom with the sums. It follows the search box.
-- The download button gets a function, `() => view.toCsv()`, instead of the text, so the CSV is
+- The download button gets a function, `() => csvText(view)`, instead of the text, so the CSV is
   built only when someone clicks it, not on every rerun.
 
 ![the data tab](images/tutorial-data.png)
@@ -156,8 +158,8 @@ has its own CSV export. `:material/bar_chart:` in a label is an [icon](icons.md)
 <!-- no-compile -->
 ```d
     // before the filters: append rows the user added earlier in this session
-    foreach (row; st.session.get!(Json[][])("added"))
-        sales.appendRow(row);
+    if (auto added = st.session.get!(Json[][])("added"))
+        sales = withJsonRows(sales, added);
 
     // ...
 
@@ -231,7 +233,6 @@ Viewers can also choose design, scheme and light/dark mode from the gear button 
 ```d
 /// Tutorial app: a small sales dashboard. docs/tutorial.md builds it step by step.
 import streamlitd;
-import std.algorithm : canFind, map;
 import std.array : array;
 import std.conv : to;
 import std.format : format;
@@ -239,7 +240,7 @@ import std.format : format;
 // --- Step 2: load the data once; cached across reruns and sessions --------------------
 DataFrame loadSales(string path)
 {
-	return DataFrame.readCsv(path);
+	return readCsv(path, dtype: ["date": DType.date]);
 }
 
 void app(St st)
@@ -256,22 +257,22 @@ void app(St st)
 
 	// --- Step 2 + 6: cached CSV plus rows added through the form (kept in session state) --
 	auto sales = cacheData!loadSales("data/sales.csv"); // a copy: safe to modify
-	foreach (row; st.session.get!(Json[][])("added"))
-		sales.appendRow(row);
+	if (auto added = st.session.get!(Json[][])("added"))
+		sales = withJsonRows(sales, added);
 
 	// --- Step 3: sidebar filters --------------------------------------------------------
 	st.sidebar.header("Filters");
 	auto regions = st.sidebar.multiselect("Regions", ["North", "South", "East", "West"],
 		["North", "South", "East", "West"]);
 	auto product = st.sidebar.pills("Product", ["Widget", "Gadget", "Gizmo"]);
-	auto view = sales.filter((Row r) =>
-		regions.canFind(r.get!string("region")) &&
-		(product is null || r.get!string("product") == product));
+	auto view = sales[sales["region"].isin(regions)];
+	if (product !is null)
+		view = view[view["product"].eq(product)];
 
 	// --- Step 4: key metrics in columns ------------------------------------------------
 	auto m = st.columns(3);
-	m[0].metric("Revenue", format("$%,.0f", view.sum("revenue")));
-	m[1].metric("Units sold", format("%,.0f", view.sum("units")));
+	m[0].metric("Revenue", format("$%,.0f", view["revenue"].sum()));
+	m[1].metric("Units sold", format("%,d", view["units"].sum!long));
 	m[2].metric("Orders", cast(long) view.length);
 
 	// --- Step 5: table and charts in tabs ----------------------------------------------
@@ -280,20 +281,20 @@ void app(St st)
 	{
 		auto c = columns(2);
 		c[0].subheader("Revenue over time");
-		c[0].lineChart(view.groupBy("date", ["revenue"], "sum"), x: "date", height: 280);
+		c[0].lineChart(view.groupBy("date")[["revenue"]].sum(), height: 280);
 		c[1].subheader("Units by region");
-		c[1].barChart(view.groupBy("region", ["units"], "sum"), x: "region", height: 280);
+		c[1].barChart(view.groupBy("region")[["units"]].sum(), height: 280);
 	}
 	with (tabs[1])
 	{
-		dataframe(view.sortBy("date", false), height: 320, hideIndex: true,
+		dataframe(view.sortValues("date", ascending: false), height: 320, hideIndex: true,
 			columnConfig: ["date": ColumnConfig.date("Date", format: "DD.MM.YYYY"),
 				"region": ColumnConfig.text("Region"), "product": ColumnConfig.text("Product"),
 				"units": ColumnConfig.number("Units", format: "%,d"),
 				"revenue": ColumnConfig.number("Revenue", format: "$%,.2f")],
 			totals: ["date": "Total", "units": "sum", "revenue": "sum"]);
 		// the CSV is built when the button is clicked, not on every run
-		downloadButton("Download CSV", () => view.toCsv(), "sales.csv", "text/csv");
+		downloadButton("Download CSV", () => csvText(view), "sales.csv", "text/csv");
 	}
 
 	// --- Step 6: a form that adds a row --------------------------------------------------

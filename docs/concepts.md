@@ -274,7 +274,7 @@ mixin StreamlitMain!(app, routes);
 
 <!-- no-compile -->
 ```d
-DataFrame load(string path) { return DataFrame.readCsv(path); }
+DataFrame load(string path) { return readCsv(path); }
 // ...
 auto df = cacheData!load("data.csv");          // computed once per distinct argument list
 auto pool = cacheResource!connectDb(url);       // one shared object (connections, models)
@@ -283,7 +283,7 @@ auto pool = cacheResource!connectDb(url);       // one shared object (connection
 | | `cacheData!(fn, ttlSeconds = 0, maxEntries = 0)` | `cacheResource!fn` |
 |---|---|---|
 | shared between sessions | yes | yes |
-| returns | a **copy** (`.dup`) when the type supports it (arrays, `DataFrame`) | the same object |
+| returns | a **copy**: `copy()` for a `DataFrame` or `Series` (copy-on-write, cheap), `.dup` for arrays and other types that have it | the same object |
 | expiry | `ttlSeconds` (0 = never), `maxEntries` (oldest is evicted) | never |
 | clearing | `cacheClear!fn()`, `clearAllCaches()` | same |
 

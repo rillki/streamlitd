@@ -38,11 +38,7 @@ $$\sum_{k=1}^{n} k = \frac{n(n+1)}{2}$$`);
 	}
 	with (t[2])
 	{
-		auto cities = new DataFrame()
-			.addColumn("city", ["Almaty", "Astana", "Shymkent", "Karaganda"])
-			.addColumn("lat", [43.2389, 51.1694, 42.3417, 49.8047])
-			.addColumn("lon", [76.8897, 71.4491, 69.5901, 73.1094])
-			.addColumn("radius_m", [40_000.0, 30_000, 28_000, 15_000]);
+		auto cities = frame("city", ["Almaty", "Astana", "Shymkent", "Karaganda"], "lat", [43.2389, 51.1694, 42.3417, 49.8047], "lon", [76.8897, 71.4491, 69.5901, 73.1094], "radius_m", [40_000.0, 30_000, 28_000, 15_000]);
 		map(cities, size: "radius_m", height: 360);
 		caption("Circle radius in meters from the `radius_m` column. Tiles: OpenStreetMap (configurable via [map] tileUrl).");
 	}

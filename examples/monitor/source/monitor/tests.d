@@ -52,7 +52,7 @@ unittest // health and the rules table
 	assert(health(Sample(0, 85, 50, 0.5)) == "warning");
 	assert(health(Sample(0, 50, 200, 0.5)) == "critical");
 	string[] problems;
-	auto df = DataFrame.fromRows(["service", "metric", "threshold", "severity"], [
+	auto df = frameFromJsonRows(["service", "metric", "threshold", "severity"], [
 		[Json("*"), Json("cpu"), Json(90), Json("warning")],
 		[Json("db"), Json(null), Json(1.5), Json("error")],
 		[Json("web"), Json("latency"), Json(null), Json("error")],
@@ -113,7 +113,7 @@ unittest // a flapping rule can't grow the alert list forever; open alerts are k
 	assert(m.alerts.count!(a => !a.acked) == m.alerts.length); // the newer, open ones stayed
 	assertThrown(m.setRules(new Rule[maxRules + 1]));
 	string[] problems;
-	rulesFrom(DataFrame.fromRows(["service", "metric", "threshold", "severity"],
+	rulesFrom(frameFromJsonRows(["service", "metric", "threshold", "severity"],
 		[[Json("db"), Json("cpu"), Json(-5), Json("error")], [Json("nope"), Json("cpu"), Json(5), Json("error")]]), problems);
 	assert(problems.length == 2, problems.to!string);
 }

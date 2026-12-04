@@ -25,7 +25,7 @@ Optional parameters are usually passed by name: `st.slider("x", 0, 10, 5, step: 
 - [Accounts on `St`: roles, admin panel](#accounts-on-st-roles-admin-panel)
 - [Accounts: sign-up, user store, roles, invites](#accounts-sign-up-user-store-roles-invites)
 - [Session state (`st.session`)](#session-state-stsession)
-- [DataFrame](#dataframe)
+- [Tables and JSON (`streamlitd.dataframe`)](#tables-and-json-streamlitddataframe)
 - [Caching](#caching)
 - [Blocking calls (`blocking`)](#blocking-calls-blocking)
 - [User text in Markdown (`escapeMarkdown`)](#user-text-in-markdown-escapemarkdown)
@@ -632,12 +632,12 @@ Source: [`source/streamlitd/dataelements.d`](../source/streamlitd/dataelements.d
 ```d
 DataFrame applyEditorState(DataFrame src, Json state, out long[] rowMap, const ColumnConfig[string] config = null, const string[] disabledCols = null, size_t maxRows = 0)
 ```
-Apply a data_editor state (`{edited, added, deleted}`) to a frame. Returns the resulting frame and fills `rowMap` with the source of each output row (original row index, or `-(k+1)` for the k-th added row).
+Apply a data_editor state (`{edited, added, deleted}`) to a frame. Returns the resulting frame and fills `rowMap` with the source of each output row (original row position, or `-(k+1)` for the k-th added row). Values are converted to the column's kind (`scalarFor`); the source frame is not changed. The result has a fresh `0 .. n-1` index (`dataEditor` keeps a frame's labelled index itself).
 
 ```d
-Json coerceCell(Json v, ColumnType t)
+Json coerceCell(Json v, ColumnKind k)
 ```
-Convert an edited value coming from the browser to the column type.
+An edited value coming from the browser, converted to a column of kind `k` (as the frame will store it).
 
 #### `struct TableCell`
 A cell picked in a `single-cell` selection.
@@ -1704,258 +1704,88 @@ T convertVariant(T)(Variant v, string key = null)
 ```
 Convert a Variant to T, coercing numeric types.
 
-## DataFrame
+## Tables and JSON (`streamlitd.dataframe`)
 
 Source: [`source/streamlitd/dataframe.d`](../source/streamlitd/dataframe.d)
 
-#### `enum ColumnType`
-Logical column types (sent to the frontend for formatting/editing).
+Helpers between pandaframe frames and the browser's JSON. Frames themselves are [pandaframe](https://code.dlang.org/packages/pandaframe)'s; see [Data and tables](data-and-tables.md#dataframe).
 
 ```d
-string typeName(ColumnType t)
+bool hasLabels(DataFrame df)
 ```
-Name used in the protocol.
-
-#### `template columnTypeOf(T)`
-Map a D type to a column type.
+Whether the frame's row labels are data worth showing: a named index (the keys of a `groupBy(...).sum()`, a `setIndex("day")`), a MultiIndex, or labels that are not integers. Tables and charts show such an index as their first column(s). The unnamed integer labels that filtering and sorting leave are not shown: the tables number their rows themselves.
 
 ```d
-Json cellJ(T)(T v)
+Json tableJson(DataFrame df)
 ```
-Convert a cell value to Json.
+The table payload: `{"columns": [{"name", "type"}], "data": [[...row...]]}`, with the index as the first column when it has labels (`hasLabels`). `type` is the column's `ColumnKind`; dates are `2024-01-02`, datetimes ISO 8601, missing values `null`.
 
 ```d
-T cellAs(T)(Json j)
+Json recordsJson(DataFrame df)
 ```
-Convert a Json cell to T.
+The rows as `[{column: value}]` records (Vega-Lite's `data.values`), with the values encoded as in `tableJson`.
 
 ```d
-int compareCells(Json a, Json b)
+ColumnKind columnKindOf(DataFrame df, string col)
 ```
-Order Json cells (nulls last).
-
-#### `struct Row`
-One row view.
+The kind of column `col` (throws `KeyError` when there is no such column).
 
 ```d
-Json opIndex(string col)
+ColumnKind inferKind(Json[] values)
 ```
-Raw cell.
+The kind of JSON values: `integer`, `number` (integers mixed with floats), `boolean` or `text` when all present values agree, `object` otherwise; `text` when no value is present.
 
 ```d
-T get(T)(string col)
+Scalar scalarFor(Json v, ColumnKind k)
 ```
-Typed cell.
-
-#### `final class DataFrame`
-Column-oriented table.
+`v` as a value of a column of kind `k`: text is parsed for numbers, booleans, dates and datetimes, numbers are converted between integer and float (a fractional number in an integer column is missing), empty text is missing outside text columns. A value that does not convert is missing; `object` columns keep the JSON's own value.
 
 ```d
-static DataFrame fromStructs(R)(R rows)
+Column columnOf(Json[] values, ColumnKind k)
 ```
-Build from a range of structs (or classes); each field becomes a column.
+A column of kind `k` holding `values` (converted by `scalarFor`).
 
 ```d
-static DataFrame fromRows(string[] names, Json[][] rows)
+DataFrame frameFromJsonRows(string[] names, Json[][] rows)
 ```
-Build from row arrays.
+A frame from rows of JSON values, one per column of `names`. Each column's kind is inferred from its values (`inferKind`); `null` is a missing value.
 
 ```d
-static DataFrame fromJson(Json records, string[] columnOrder = null)
+DataFrame frameFromRecords(Json records, string[] order = null)
 ```
-Build from a JSON array of objects (records). JSON objects do not keep key order, so pass `columnOrder` to fix the column order; otherwise columns are sorted by name.
+A frame from a JSON array of objects (records). JSON objects do not keep key order: `order` fixes the order of the columns it names, the others follow sorted by name.
 
 ```d
-static DataFrame fromCsv(string text, dchar separator = ',')
+Json scalarJson(Scalar v)
 ```
-Parse CSV text (first line = header). Column types are inferred.
+A value as JSON, encoded as in `tableJson`.
 
 ```d
-static DataFrame readCsv(string path, dchar separator = ',')
+Json cellJson(DataFrame df, size_t row, string col)
 ```
-Read a CSV file.
+Cell (`row`, `col`) as JSON, encoded as in `tableJson`.
 
 ```d
-DataFrame addColumn(T)(string name, T[] values)
+DataFrame withCells(DataFrame df, Json[string][size_t] cells)
 ```
-Add (or replace) a column. Returns `this` for chaining.
+The frame with cells set from JSON (`cells[row][column]`), each converted to its column's kind (`scalarFor`). The source frame is not changed; the column dtypes and the index stay.
 
 ```d
-DataFrame appendRow(Json[] values)
+DataFrame withJsonRows(DataFrame df, Json[][] rows)
 ```
-Append a row given as Json cells.
+The frame with rows of JSON values appended (one value per column, converted to the column's kind). The result has a fresh `0 .. n-1` index.
 
 ```d
-DataFrame appendRow(Args...)(Args values)
+string csvText(DataFrame df, char separator = ',', bool safe = false)
 ```
-Append a row given as D values.
-
-```d
-size_t length() const
-```
-Number of rows.
-
-```d
-size_t width() const
-```
-Number of columns.
-
-```d
-const(string)[] columns() const
-```
-Column names.
-
-```d
-const(ColumnType)[] types() const
-```
-Column types.
-
-```d
-ColumnType typeOf(string col) const
-```
-Type of a column.
-
-```d
-bool hasColumn(string col) const
-```
-True if the column exists.
-
-```d
-size_t colIndex(string col) const
-```
-Index of a column (throws if missing).
-
-```d
-Json cell(size_t row, string col)
-```
-Raw cell.
-
-```d
-Json cell(size_t row, size_t col)
-```
-Raw cell by position.
-
-```d
-void setCell(size_t row, string col, Json v)
-```
-Set a raw cell.
-
-```d
-T[] column(T)(string col)
-```
-Typed column values.
-
-```d
-Json[] rawColumn(string col)
-```
-Raw column values.
-
-```d
-Row row(size_t i)
-```
-Row view.
-
-```d
-int opApply(scope int delegate(Row) dg)
-```
-Iterate rows: `foreach (row; df)` or `foreach (i, row; df)`.
-
-```d
-int opApply(scope int delegate(size_t, Row) dg)
-```
-ditto
-
-```d
-DataFrame dup()
-```
-Deep copy.
-
-```d
-DataFrame head(size_t n = 5)
-```
-First `n` rows.
-
-```d
-DataFrame tail(size_t n = 5)
-```
-Last `n` rows.
-
-```d
-DataFrame slice(size_t from, size_t to)
-```
-Rows `[from, to)`.
-
-```d
-DataFrame select(string[] cols...)
-```
-Keep only the named columns, in the given order.
-
-```d
-DataFrame drop(string[] cols...)
-```
-Drop columns.
-
-```d
-DataFrame filter(scope bool delegate(Row) pred)
-```
-Rows for which `pred` is true.
-
-```d
-DataFrame sortBy(string col, bool ascending = true)
-```
-Sort by a column.
-
-```d
-DataFrame rename(string from, string to)
-```
-Rename a column.
-
-```d
-DataFrame groupBy(string key, string[] valueCols, string agg = "sum")
-```
-Group by `key` and aggregate `valueCols` with "sum", "mean", "count", "min" or "max".
-
-```d
-double sum(string col)
-```
-Sum of a numeric column (nulls skipped).
-
-```d
-double mean(string col)
-```
-Mean of a numeric column.
-
-```d
-double min(string col)
-```
-Minimum of a numeric column.
-
-```d
-double max(string col)
-```
-Maximum of a numeric column.
-
-```d
-Json toJson()
-```
-`{columns: [{name, type}], data: [[...row...]]}`
-
-```d
-Json toRecords()
-```
-Array of `{column: value}` objects.
-
-```d
-string toCsv(char separator = ',', bool safe = false)
-```
-CSV text.  `safe`: text cells that a spreadsheet would run as a formula (starting with `=`, `+`, `-`, `@`, Tab or CR, and not a number) get a leading `'`. Use it for files people open in Excel when the data holds text users typed ("CSV injection"). The tables' built-in "CSV" download button applies the same rule (`csvSafe` in table.js).
+CSV text without the index: a header line, then one line per row, quoted where needed.  `safe`: text cells that a spreadsheet would run as a formula (starting with `=`, `+`, `-`, `@`, Tab or CR, and not a number) get a leading `'`. Use it for files people open in Excel when the data holds text users typed ("CSV injection"). The tables' built-in "CSV" download button applies the same rule (`csvSafe` in table.js).
 
 ## Caching
 
 Source: [`source/streamlitd/cache.d`](../source/streamlitd/cache.d)
 
 #### `template cacheData(alias fn, long ttlSeconds`
-Memoize `fn` by its arguments (`@st.cache_data`). Shared between all sessions; like Streamlit, callers get a copy (via `.dup`, e.g. arrays and `DataFrame`) so mutating the result does not change the cache. `ttlSeconds` = 0 means no expiry; `maxEntries` = 0 means unbounded.
+Memoize `fn` by its arguments (`@st.cache_data`). Shared between all sessions; like Streamlit, callers get a copy (pandaframe's `DataFrame`/`Series` via `copy()`, which is copy-on-write and cheap; arrays and other types via `.dup`) so mutating the result does not change the cache. `ttlSeconds` = 0 means no expiry; `maxEntries` = 0 means unbounded.
 
 #### `template cacheResource(alias fn)`
 Shared resource cache (`@st.cache_resource`): the same object is returned to every session.

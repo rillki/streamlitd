@@ -95,7 +95,7 @@ mixin template AccountElements()
 				foreach (u; users)
 					rows ~= [Json(u.username), Json(u.name), Json(u.email), Json(u.roles.join(", ")), Json(u.status),
 						Json(u.provider.length ? u.provider : "password"), Json(shortTime(u.created)), Json(shortTime(u.lastLogin))];
-				dataframe(DataFrame.fromRows(["Username", "Name", "Email", "Roles", "Status", "Sign-in", "Created", "Last login"], rows),
+				dataframe(frameFromJsonRows(["Username", "Name", "Email", "Roles", "Status", "Sign-in", "Created", "Last login"], rows),
 					0, true);
 				auto names = users.map!(u => u.username).array;
 				auto sel = selectbox("Manage user", names, -1, k("user"), null, null, false, "Choose a user");
@@ -205,7 +205,7 @@ mixin template AccountElements()
 				Json[][] rows;
 				foreach (i; invs)
 					rows ~= [Json(i.id), Json(i.roles.join(", ")), Json(i.createdBy), Json(shortTime(i.created)), Json(shortTime(i.expires))];
-				dataframe(DataFrame.fromRows(["Id", "Roles", "Created by", "Created", "Expires"], rows), 0, true);
+				dataframe(frameFromJsonRows(["Id", "Roles", "Created by", "Created", "Expires"], rows), 0, true);
 				auto which = selectbox("Revoke invite", invs.map!(i => i.id).array, -1, k("inv-sel"), null, null, false, "Choose an invite");
 				if (button("Revoke", k("inv-revoke"), null, null, which is null))
 				{

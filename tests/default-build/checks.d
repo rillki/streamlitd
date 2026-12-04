@@ -7,7 +7,7 @@ import streamlitd;
 void optInApp(St st)
 {
 	st.plotlyChart(`{"data": []}`);
-	auto df = new DataFrame().addColumn("lat", [43.2]).addColumn("lon", [76.9]);
+	auto df = frame("lat", [43.2], "lon", [76.9]);
 	st.map(df);
 	st.write("still running");
 }

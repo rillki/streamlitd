@@ -49,8 +49,8 @@ private void ticketsBody(St st, St f)
 		columnConfig: ticketColumns(), cellStyle: toDelegate(&ticketCellStyle), maxHeight: 360,
 		totals: ["ticket": "Total", "title": "count", "age": "mean"]);
 	// safe: titles are typed by people; a spreadsheet must not run "=..." in them as a formula
-	f.downloadButton("Export CSV", () => ticketFrame(list, s).select("ticket", "title", "customer", "priority", "status",
-		"assignee").toCsv(',', true), "tickets.csv", "text/csv", icon: ":material/download:");
+	f.downloadButton("Export CSV", () => csvText(ticketFrame(list, s)[["ticket", "title", "customer", "priority", "status",
+		"assignee"]], ',', true), "tickets.csv", "text/csv", icon: ":material/download:");
 
 	if (!sel.keys.length)
 	{

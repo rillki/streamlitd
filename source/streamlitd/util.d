@@ -53,7 +53,11 @@ Json toJ(T)(T v)
 			o[k.to!string] = toJ(e);
 		return o;
 	}
-	else static if (__traits(compiles, v.toJson()))
+	else static if (is(T : imported!"pandaframe.frame".DataFrame))
+		return v is null ? Json(null) : imported!"streamlitd.dataframe".tableJson(v); // the table payload
+	else static if (is(T : imported!"pandaframe.series".Series))
+		return v is null ? Json(null) : imported!"streamlitd.dataframe".tableJson(v.toFrame);
+	else static if (is(typeof(v.toJson()) == Json))
 		return v.toJson();
 	else
 		return serializeToJson(v);

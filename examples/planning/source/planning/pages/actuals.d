@@ -32,7 +32,7 @@ DataFrame actualsFrame(Store s)
 		rows ~= [Json(b.id), Json(managerOf.get(b.supplier, "—")), Json(s.supplierName(b.supplier)), Json(b.name),
 			Json(plan), Json(fact), Json(fact - plan), Json(plan ? fact / plan : 0.0), Json(b.plan[].sum), Json(forecast)];
 	}
-	return DataFrame.fromRows(["id", "manager", "supplier", "brand", "plan", "fact", "delta", "done", "yearPlan",
+	return frameFromJsonRows(["id", "manager", "supplier", "brand", "plan", "fact", "delta", "done", "yearPlan",
 		"forecast"], rows);
 }
 
@@ -77,9 +77,9 @@ void actualsPage(St st)
 			months ~= monthNames[m]; series ~= "plan"; values ~= b.plan[m];
 			if (isClosed(m + 1)) { months ~= monthNames[m]; series ~= "fact"; values ~= b.fact[m]; }
 		}
-		f.barChart(new DataFrame().addColumn("month", months).addColumn("series", series).addColumn("amount", values),
+		f.barChart(frame("month", months, "series", series, "amount", values),
 			x: "month", y: ["amount"], color: "series", stack: false, height: 240);
 	}, refreshOn: topic, key: "actuals");
 
-	st.downloadButton("Download fact (CSV)", () => actualsFrame(store).drop("id").toCsv(',', true), "fact.csv", "text/csv", icon: ":material/download:");
+	st.downloadButton("Download fact (CSV)", () => csvText(actualsFrame(store).drop(columns: ["id"]), ',', true), "fact.csv", "text/csv", icon: ":material/download:");
 }

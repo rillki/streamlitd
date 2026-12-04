@@ -105,7 +105,7 @@ profile pictures from a single sign-on provider) need their origin in `imageSour
   own pages should be as careful.
 - **Cap what grows.** Logs, alerts and per-user lists that only grow eventually slow every page.
 - **Exports opened in Excel** run cells that start with `=`, `+`, `-` or `@` as formulas:
-  `df.toCsv(',', true)` escapes them. The tables' own CSV download does this by itself.
+  `csvText(df, ',', true)` escapes them. The tables' own CSV download does this by itself.
 - **Match records by id, not by name,** e.g. carry a hidden `id` column through `st.dataEditor`.
 - **Limit sign-ups.** Open sign-up invites scripts: `[auth] signups_per_hour` (10 per address by
   default) limits them ([Authentication](authentication.md)).

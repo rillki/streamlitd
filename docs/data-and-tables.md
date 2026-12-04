@@ -2,9 +2,14 @@
 
 ## DataFrame
 
-`DataFrame` is a small column-oriented table, the stand-in for pandas. Cells are stored as
-JSON values, and each column has a type (`integer`, `number`, `text`, `boolean`, `date`,
-`datetime` or `object`) that drives formatting, sorting, editing and charts.
+Tables and charts take a [pandaframe](https://code.dlang.org/packages/pandaframe) `DataFrame`: pandas for D,
+with typed, nullable columns, the same results and the same printing as pandas. `import streamlitd;` imports
+pandaframe too. Its tutorial and cheat sheet (in the package's `docs` folder) cover the whole API; this page
+shows what apps use most.
+
+Each column's dtype decides how the browser formats, sorts and edits it: integers, floats, text, booleans,
+dates and datetimes; anything else is shown as text. Missing values (`NaN`, `NA`, a missing date) are empty
+cells.
 
 ### Creating frames
 
@@ -20,14 +25,12 @@ void app(St st)
     auto a = DataFrame.fromStructs([Sale("Almaty", 3, 1.5, Date(2024, 1, 2)), Sale("Astana", 5, 2.0, Date(2024, 1, 3))]);
 
     // column by column
-    auto b = new DataFrame()
-        .addColumn("x", [1, 2, 3])
-        .addColumn("label", ["a", "b", "c"]);
-    b.appendRow(4, "d");
+    auto b = frame("x", [1, 2, 3], "label", ["a", "b", "c"]);
+    b = concat([b, frame("x", [4], "label", ["d"])], ignoreIndex: true);
 
-    // from CSV (types are inferred) and from JSON records
-    auto c = DataFrame.fromCsv("name,age\nAnn,31\nBob,25\n");
-    auto d = DataFrame.fromJson(parseJsonString(`[{"k": 1, "v": "x"}]`), ["k", "v"]);
+    // from CSV text (or a file: readCsv("sales.csv")) and from JSON records
+    auto c = readCsv(Text("name,age,joined\nAnn,31,2024-01-02\nBob,25,2024-02-03\n"), parseDates: ["joined"]);
+    auto d = frameFromRecords(parseJsonString(`[{"k": 1, "v": "x"}]`), ["k", "v"]);
 
     st.write(a, b, c, d);
 }
@@ -35,47 +38,51 @@ void app(St st)
 mixin StreamlitMain!app;
 ```
 
-`DataFrame.readCsv(path)` reads a file. Pass `separator: ';'` for other delimiters.
-`fromJson` takes an optional column order, because JSON objects do not keep key order.
+`readCsv` infers numbers and booleans; name date columns in `parseDates:` (or pass `inferDates: true`).
+`frameFromRecords` takes an optional column order, because JSON objects do not keep key order;
+`frameFromJsonRows(names, rows)` builds a frame from rows of `Json` values.
 
 ### Transforming
 
-Transformations (`filter`, `sortBy`, `head`, `select`, `groupBy`, …) return **new** frames; the
-builders `addColumn` and `appendRow` change the frame itself and return it (for chaining), and
-`setCell` changes one cell in place:
+pandaframe follows pandas: selections, sorting and grouping return new frames, and `df["col"] = …` sets a
+column. Comparisons are methods (`gt`, `eq`, …) because D's comparison operators must return `bool`.
 
 <!-- wrap -->
 ```d
-auto df = new DataFrame()
-    .addColumn("region", ["N", "S", "N", "E"])
-    .addColumn("units", [10, 4, 7, 3])
-    .addColumn("price", [2.5, 3.0, 2.5, 4.0]);
+auto df = frame("region", ["N", "S", "N", "E"], "units", [10, 4, 7, 3], "price", [2.5, 3.0, 2.5, 4.0]);
+df["revenue"] = df["units"] * df["price"];
 
-auto big = df.filter((Row r) => r.get!int("units") > 5);
-auto sorted = df.sortBy("units", false);            // descending
-auto top = sorted.head(2);
-auto cols = df.select("region", "units");
-auto agg = df.groupBy("region", ["units"], "sum");  // sum | mean | count | min | max
-auto total = df.sum("units");                       // also mean, min, max
-auto units = df.column!int("units");                 // typed column → int[]
-foreach (i, row; df)
-    st.text(row.get!string("region") ~ ": " ~ row["units"].toString);
-st.downloadButton("CSV", df.toCsv(), "data.csv");
+auto big = df[df["units"].gt(5)];                           // a mask
+auto north = df.query!(r => r.get!string("region") == "N"); // a D lambda over the rows
+auto top = df.sortValues("units", ascending: false).head(2);
+auto cols = df[["region", "units"]];
+auto byRegion = df.groupBy("region")[["units", "revenue"]].sum(); // keys become the index
+long total = df["units"].sum!long;
+long[] units = df["units"].toArray!long;
+foreach (i, row; df.iterrows)
+    st.text(row["region"].toString ~ ": " ~ row["units"].toString);
+st.downloadButton("CSV", csvText(df), "data.csv");
 ```
 
-Other operations: `tail`, `slice(from, to)`, `drop(cols...)`, `rename(from, to)`,
-`setCell(row, col, Json)`, `cell(row, col)`, `rawColumn`, `columns`, `types`, `length`,
-`width`, `dup`, `toRecords()` (JSON array of objects) and `toJson()`.
+A frame whose index holds data (a `groupBy` result, `setIndex("day")`) is shown with the index as its first
+column(s), and charts use it as the x axis. The plain row numbers that filtering and sorting leave are not
+shown.
+
+streamlitd adds a few helpers for the JSON the browser exchanges (module `streamlitd.dataframe`):
+`cellJson(df, row, col)` reads one cell as `Json`, `withJsonRows(df, rows)` appends rows of `Json` values
+(converted to the column types), `tableJson(df)` and `recordsJson(df)` give the table and chart payloads, and
+`csvText(df, separator, safe)` writes CSV without the index (`safe: true` defuses spreadsheet formulas, as the
+table's CSV button does).
 
 ## Showing data
 
 <!-- wrap -->
 ```d
-auto df = new DataFrame().addColumn("a", [1, 2, 3]).addColumn("b", ["x", "y", "z"]);
+auto df = frame("a", [1, 2, 3], "b", ["x", "y", "z"]);
 st.dataframe(df, height: 300, hideIndex: true);   // interactive: sort, search, CSV export
 st.table(df.head(2));                               // static table
-st.write(df);                                       // same as st.dataframe
-st.json(df.toRecords(), expanded: false);
+st.write(df);                                       // same as st.dataframe (a Series too)
+st.json(recordsJson(df), expanded: false);
 ```
 
 ![dataframe](images/dataframe.png)
@@ -90,13 +97,13 @@ in `st.dataframe` and `st.table`; `columnConfig` also works in `st.dataEditor`.
 <!-- wrap -->
 ```d
 alias C = ColumnConfig;
-auto df = new DataFrame()
-    .addColumn("region", ["North", "South"])
-    .addColumn("revenue", [12_500.5, 9_800.0])
-    .addColumn("share", [56.0, 44.0])
-    .addColumn("change", [13.6, -5.8])
-    .addColumn("target", [80, 65])
-    .addColumn("updated", ["2026-11-02", "2026-11-05"]);
+auto df = frame(
+    "region", ["North", "South"],
+    "revenue", [12_500.5, 9_800.0],
+    "share", [56.0, 44.0],
+    "change", [13.6, -5.8],
+    "target", [80, 65],
+    "updated", ["2026-11-02", "2026-11-05"]);
 st.dataframe(df, hideIndex: true, columnConfig: [
     "region":  C.text("Region", pinned: true),
     "revenue": C.number("Revenue", format: "%,.0f", background: "heat", detailColumn: "share", group: "This month"),
@@ -164,10 +171,10 @@ returns the selection (Streamlit's `on_select="rerun"`).
 
 <!-- wrap -->
 ```d
-auto suppliers = new DataFrame()
-    .addColumn("name", ["ACME", "Globex", "Initech"])
-    .addColumn("debt", [1_200.0, 650.0, 980.0])
-    .addColumn("guid", ["s1", "s2", "s3"]);
+auto suppliers = frame(
+    "name", ["ACME", "Globex", "Initech"],
+    "debt", [1_200.0, 650.0, 980.0],
+    "guid", ["s1", "s2", "s3"]);
 auto sel = st.dataframe(suppliers, onSelect: "rerun", rowKey: "guid", key: "suppliers",
     columnConfig: ["guid": ColumnConfig.hide()]);
 if (!sel.empty)
@@ -204,11 +211,11 @@ if (!sel.empty)
 
 <!-- wrap -->
 ```d
-auto brands = new DataFrame()
-    .addColumn("manager", ["Ann", "Ann", "Bob"])
-    .addColumn("supplier", ["ACME", "Globex", "Initech"])
-    .addColumn("brand", ["Rocket", "Gizmo", "Stapler"])
-    .addColumn("amount", [1_200.0, 980.0, 210.0]);
+auto brands = frame(
+    "manager", ["Ann", "Ann", "Bob"],
+    "supplier", ["ACME", "Globex", "Initech"],
+    "brand", ["Rocket", "Gizmo", "Stapler"],
+    "amount", [1_200.0, 980.0, 210.0]);
 auto pick = st.dataframe(brands, groupBy: ["manager", "supplier"], expanded: 1, onSelect: "rerun", key: "tree",
     totals: ["brand": "Total", "amount": "sum"]);
 if (pick.group.length)
@@ -233,12 +240,12 @@ if (pick.group.length)
 
 <!-- wrap -->
 ```d
-auto todo = new DataFrame()
-    .addColumn("task", ["Write code", "Test"])
-    .addColumn("done", [true, false])
-    .addColumn("hours", [3, 1]);
+auto todo = frame(
+    "task", ["Write code", "Test"],
+    "done", [true, false],
+    "hours", [3, 1]);
 auto edited = st.dataEditor(todo, numRows: "dynamic", disabled: ["task"], key: "todo");
-st.write("Hours left:", edited.filter((Row r) => !r.get!bool("done")).sum("hours"));
+st.write("Hours left:", edited[edited["done"].eq(false)]["hours"].sum());
 ```
 
 - `numRows: "dynamic"` lets users add and delete rows. `maxRows:` caps the table's size: "+ Add
@@ -250,12 +257,14 @@ st.write("Hours left:", edited.filter((Row r) => !r.get!bool("done")).sum("hours
 - `columnConfig:` chooses editors and rules: `ColumnConfig.select(label, options)`,
   `number(min:, max:, step:)`, `text(maxChars:, required: true)`, `disabled: true`. Values a
   column does not allow are rejected in the browser and dropped on the server too.
+- A frame with an index that holds data (a `groupBy` result, `setIndex("day")`) shows it as read-only
+  leading columns, and the edited frame keeps it as its index. Otherwise the result has a fresh `0 .. n-1`
+  index.
 - The return value is the **edited** frame. The original is not modified.
 
 <!-- wrap -->
 ```d
-auto edited = st.dataEditor(new DataFrame()
-        .addColumn("task", ["Write code"]).addColumn("hours", [3]).addColumn("priority", ["high"]),
+auto edited = st.dataEditor(frame("task", ["Write code"], "hours", [3], "priority", ["high"]),
     numRows: "dynamic", key: "plan", columnConfig: [
         "hours": ColumnConfig.number("Hours", min: 0, max: 24),
         "priority": ColumnConfig.select("Priority", ["high", "normal", "low"], required: true),

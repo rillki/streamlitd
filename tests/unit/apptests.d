@@ -182,10 +182,9 @@ unittest
 
 void editorApp(St st)
 {
-	auto df = new DataFrame;
-	df.addColumn("item", ["a", "b"]).addColumn("qty", [1, 2]);
+	auto df = frame("item", ["a", "b"], "qty", [1, 2]);
 	auto edited = st.dataEditor(df, numRows: "dynamic");
-	st.text("total=" ~ edited.sum("qty").to!string ~ " rows=" ~ edited.length.to!string);
+	st.text("total=" ~ edited["qty"].sum!long.to!string ~ " rows=" ~ edited.length.to!string);
 	st.lineChart(edited, x: "item");
 	st.dataframe(edited);
 }
@@ -305,7 +304,7 @@ void limitsApp(St st)
 	auto m = st.multiselect("Pick", ["a", "b", "c"], maxSelections: 2);
 	auto d = st.dateInput("When", Date(2024, 6, 1), minValue: Date(2024, 1, 1), maxValue: Date(2024, 12, 31));
 	st.text(t ~ "|" ~ m.join(",") ~ "|" ~ d.toISOExtString);
-	auto df = new DataFrame().addColumn("v", [1, 2]);
+	auto df = frame("v", [1, 2]);
 	st.lineChart(df, useContainerWidth: false);
 	st.barChart(df);
 }
@@ -1137,10 +1136,7 @@ unittest
 unittest
 {
 	alias C = ColumnConfig;
-	auto df = new DataFrame()
-		.addColumn("name", ["a", "b"])
-		.addColumn("amount", [5, -3])
-		.addColumn("guid", ["g1", "g2"]);
+	auto df = frame("name", ["a", "b"], "amount", [5, -3], "guid", ["g1", "g2"]);
 	auto at = new AppTest((St st) {
 		st.dataframe(df, columnConfig: [
 			"amount": C.number("Amount", format: "%+d", color: "sign", group: "Money"),
@@ -1165,11 +1161,7 @@ unittest
 {
 	// the editor keeps values its column config does not allow (the browser should not send them)
 	alias C = ColumnConfig;
-	auto df = new DataFrame()
-		.addColumn("task", ["a", "b"])
-		.addColumn("hours", [1, 2])
-		.addColumn("prio", ["low", "high"])
-		.addColumn("note", ["x", "y"]);
+	auto df = frame("task", ["a", "b"], "hours", [1, 2], "prio", ["low", "high"], "note", ["x", "y"]);
 	DataFrame result;
 	auto at = new AppTest((St st) {
 		result = st.dataEditor(df, key: "ed", numRows: "dynamic", columnConfig: [
@@ -1183,21 +1175,20 @@ unittest
 	at.setValueById(id, parseJsonString(`{"edited": {"0": {"hours": 30, "prio": "urgent", "note": "z", "task": "toolong"},
 		"1": {"hours": 5, "prio": "low", "task": "ok"}}, "added": [{"task": "new", "hours": -1, "prio": "nope"}]}`)).run();
 	assert(at.exceptions.length == 0, at.exceptions.to!string);
-	assert(result.column!long("hours")[0 .. 2] == [1, 5], result.column!long("hours").to!string);
-	assert(result.column!string("prio")[0 .. 2] == ["low", "low"]);
-	assert(result.column!string("note")[0] == "x" && result.column!string("task")[0 .. 2] == ["a", "ok"]);
+	auto hours = result["hours"], prio = result["prio"], task = result["task"];
+	assert(hours.iat!long[0] == 1 && hours.iat!long[1] == 5, hours.to!string);
+	assert(prio.iat!string[0] == "low" && prio.iat!string[1] == "low");
+	assert(result["note"].iat!string[0] == "x" && task.iat!string[0] == "a" && task.iat!string[1] == "ok");
 	// an added row may be incomplete, but invalid values are dropped
-	assert(result.length == 3 && result.cell(2, 1).type == Json.Type.null_ && result.cell(2, 2).type == Json.Type.null_);
+	assert(result.length == 3 && cellJson(result, 2, "hours").type == Json.Type.null_
+		&& cellJson(result, 2, "prio").type == Json.Type.null_);
 }
 
 // ---------------------------------------------------------------- tables: selection and tree rows
 
 unittest
 {
-	auto df = new DataFrame()
-		.addColumn("mgr", ["Ann", "Ann", "Bob"])
-		.addColumn("name", ["x", "y", "z"])
-		.addColumn("id", ["i1", "i2", "i3"]);
+	auto df = frame("mgr", ["Ann", "Ann", "Bob"], "name", ["x", "y", "z"], "id", ["i1", "i2", "i3"]);
 	TableSelection sel, multiSel, cell;
 	auto at = new AppTest((St st) {
 		sel = st.dataframe(df, onSelect: "rerun", rowKey: "id", key: "one", groupBy: ["mgr"], totals: ["name": "count"]);
@@ -1504,7 +1495,7 @@ unittest
 	string[] ids = ["a", "b", "c", "d"];
 	TableSelection sel;
 	auto at = new AppTest((St st) {
-		sel = st.dataframe(new DataFrame().addColumn("id", ids), onSelect: "rerun", selectionMode: "multi-row",
+		sel = st.dataframe(frame("id", ids), onSelect: "rerun", selectionMode: "multi-row",
 			rowKey: "id", key: "t");
 	}).run();
 	at.selectRows("t", 0, 1).run();
@@ -1528,7 +1519,7 @@ unittest
 	auto ids = iota(5000).map!(i => "id" ~ i.to!string).array;
 	TableSelection sel;
 	auto at = new AppTest((St st) {
-		sel = st.dataframe(new DataFrame().addColumn("id", ids), onSelect: "rerun", selectionMode: "multi-row",
+		sel = st.dataframe(frame("id", ids), onSelect: "rerun", selectionMode: "multi-row",
 			rowKey: "id", key: "t");
 	}).run();
 	auto ks = Json.emptyArray;
@@ -1543,7 +1534,7 @@ unittest
 		rs.appendArrayElement(Json(i % 5000));
 	TableSelection plain;
 	auto at2 = new AppTest((St st) {
-		plain = st.dataframe(new DataFrame().addColumn("id", ids), onSelect: "rerun", selectionMode: "multi-row", key: "t");
+		plain = st.dataframe(frame("id", ids), onSelect: "rerun", selectionMode: "multi-row", key: "t");
 	}).run();
 	sw.reset();
 	at2.setValueById("k:t", Json(["rows": rs])).run();
@@ -1556,7 +1547,7 @@ unittest
 	// dataEditor(maxRows:): rows added beyond the limit are ignored
 	DataFrame result;
 	auto at = new AppTest((St st) {
-		result = st.dataEditor(new DataFrame().addColumn("a", [1, 2]), key: "ed", numRows: "dynamic", maxRows: 3);
+		result = st.dataEditor(frame("a", [1, 2]), key: "ed", numRows: "dynamic", maxRows: 3);
 	}).run();
 	assert(at.elements("data_editor")[0]["maxRows"].get!long == 3);
 	auto added = Json.emptyArray;
@@ -1571,8 +1562,8 @@ unittest
 unittest
 {
 	// a keyed table without rowKey: a selection made on other rows is dropped (indices would point elsewhere)
-	auto big = new DataFrame().addColumn("a", [1, 2, 3, 4]);
-	auto small = new DataFrame().addColumn("a", [1, 2]);
+	auto big = frame("a", [1, 2, 3, 4]);
+	auto small = frame("a", [1, 2]);
 	bool useSmall;
 	TableSelection sel;
 	auto at = new AppTest((St st) { sel = st.dataframe(useSmall ? small : big, onSelect: "rerun", key: "t"); }).run();
@@ -1587,32 +1578,45 @@ unittest
 }
 
 
-// ---------------------------------------------------------------- cacheData hands out copies (shared by all sessions)
-
-DataFrame sharedFrame(string p) { return new DataFrame().addColumn("a", [1, 2, 3]); }
+// ---------------------------------------------------------------- data editor: a frame with an index
 
 unittest
 {
-	// one session adds rows to its copy; the cached frame and other sessions do not see them
-	size_t lenA, lenB;
-	bool add;
+	// the keys of a groupBy result are shown read-only and stay the index of the edited frame
+	auto totals = frame("k", ["a", "b", "a"], "v", [1, 2, 3]).groupBy("k").sum();
+	DataFrame result;
+	auto at = new AppTest((St st) { result = st.dataEditor(totals, key: "g"); }).run();
+	auto ed = at.elements("data_editor")[0];
+	assert(ed["columns"][0]["name"].get!string == "k" && ed["data"][0].toString == `["a",4]`, ed.toString);
+	assert(ed["disabledCols"].toString == `["k"]`, ed["disabledCols"].toString);
+	at.setValueById(ed["id"].get!string, parseJsonString(`{"edited": {"1": {"v": 20, "k": "zzz"}}}`)).run();
+	assert(result.index.name == "k" && result.index.toArray!string == ["a", "b"], result.to!string);
+	assert(result.columns == ["v"] && result["v"].toArray!long == [4, 20], result.to!string);
+}
+
+// ---------------------------------------------------------------- cacheData hands out copies (shared by all sessions)
+
+DataFrame sharedFrame(string p) { return frame("a", [1, 2, 3]); }
+
+unittest
+{
+	// one session changes its copy; the cached frame and other sessions do not see it
+	long firstA, firstB;
+	string[] colsB;
 	auto a = new AppTest((St st) {
 		auto df = cacheData!sharedFrame("x");
-		foreach (row; st.session.get!(Json[][])("added"))
-			df.appendRow(row);
-		if (add)
-		{
-			st.session["added"] = st.session.get!(Json[][])("added") ~ [[Json(9)]];
-			add = false;
-			st.rerun();
-		}
-		lenA = df.length;
+		df.iat[0, 0] = 9;
+		df["b"] = df["a"] * 2;
+		firstA = df["a"].toArray!long[0];
 	});
-	auto b = new AppTest((St st) { lenB = cacheData!sharedFrame("x").length; });
-	add = true;
+	auto b = new AppTest((St st) {
+		auto df = cacheData!sharedFrame("x");
+		firstB = df["a"].toArray!long[0];
+		colsB = df.columns;
+	});
 	a.run();
 	b.run();
-	assert(lenA == 4 && lenB == 3, [lenA, lenB].to!string);
+	assert(firstA == 9 && firstB == 1 && colsB == ["a"], [firstA, firstB].to!string);
 	assert(cacheData!sharedFrame("x") !is cacheData!sharedFrame("x"));
 }
 

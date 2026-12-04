@@ -104,7 +104,7 @@ Most Streamlit components ship a built frontend directory (often `frontend/build
 `declareComponent(name, path: ".../frontend/build")` at it and pass the same keyword
 arguments the Python wrapper would pass, as a JSON object. This is not supported:
 
-- **Arrow/DataFrame arguments** (`dfs`). Pass data as JSON records instead (`df.toRecords()`).
+- **Arrow/DataFrame arguments** (`dfs`). Pass data as JSON records instead (`recordsJson(df)`).
 - **Binary (`bytes`) values** sent back from the component.
 
 ## Security

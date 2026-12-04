@@ -5,6 +5,7 @@ import std.algorithm : canFind, map, filter;
 import std.array : array, replace, join;
 import vibe.data.json;
 
+import pandaframe : DataFrame, ColumnKind, frame;
 import streamlitd.dataframe;
 import streamlitd.util;
 
@@ -17,19 +18,19 @@ string vlField(string name)
 	return name.replace(`\`, `\\`).replace(".", `\.`).replace("[", `\[`).replace("]", `\]`);
 }
 
-private string vlType(ColumnType t, string mark)
+private string vlType(ColumnKind t, string mark)
 {
 	final switch (t)
 	{
-		case ColumnType.integer:
-		case ColumnType.number:
+		case ColumnKind.integer:
+		case ColumnKind.number:
 			return mark == "bar" ? "ordinal" : "quantitative";
-		case ColumnType.date:
-		case ColumnType.datetime:
+		case ColumnKind.date:
+		case ColumnKind.datetime:
 			return "temporal";
-		case ColumnType.boolean:
-		case ColumnType.text:
-		case ColumnType.object:
+		case ColumnKind.boolean:
+		case ColumnKind.text:
+		case ColumnKind.object:
 			return "nominal";
 	}
 }
@@ -114,10 +115,16 @@ unittest
 Json buildChartSpec(string mark, DataFrame df, string x, string[] y, string color, int height,
 	string xLabel, string yLabel, bool stack = true, bool horizontal = false, string size = null)
 {
+	// a frame with row labels (e.g. a groupBy result) is plotted against them, as Streamlit does
+	if (x.length == 0 && hasLabels(df) && !df.index.isMulti)
+	{
+		df = df.resetIndex();
+		x = df.columns[0];
+	}
 	// data as records, with an index column when x is not given
-	auto values = df.toRecords();
+	auto values = recordsJson(df);
 	string xf = x;
-	ColumnType xt = ColumnType.integer;
+	ColumnKind xt = ColumnKind.integer;
 	if (xf.length == 0)
 	{
 		xf = indexField;
@@ -125,16 +132,16 @@ Json buildChartSpec(string mark, DataFrame df, string x, string[] y, string colo
 			r[indexField] = i;
 	}
 	else
-		xt = df.typeOf(xf);
+		xt = columnKindOf(df, xf);
 
 	if (y.length == 0)
 		y = df.columns.filter!(c => c != x && c != color &&
-			(df.typeOf(c) == ColumnType.integer || df.typeOf(c) == ColumnType.number)).array.dup;
+			(columnKindOf(df, c) == ColumnKind.integer || columnKindOf(df, c) == ColumnKind.number)).array;
 
 	string xType = xf == indexField ? (mark == "bar" ? "ordinal" : "quantitative") : vlType(xt, mark);
 	// text like "14:05:30" on a line or area chart: each distinct string is a category, so
 	// samples with the same label stack; a time axis needs SysTime/Date values
-	if (xType == "nominal" && mark != "bar" && xt == ColumnType.text && timeLikeColumn(values, xf))
+	if (xType == "nominal" && mark != "bar" && xt == ColumnKind.text && timeLikeColumn(values, xf))
 	{
 		import streamlitd.calendar : logOnce;
 		logOnce(`chart x column "` ~ x ~ `" holds text that looks like times or dates; pass SysTime/Date values for a time axis`);
@@ -145,10 +152,10 @@ Json buildChartSpec(string mark, DataFrame df, string x, string[] y, string colo
 	if (xType == "nominal" || xType == "ordinal")
 		xEnc["sort"] = Json(null);
 	// times within a day (a live chart's last minutes): clock labels, not Vega's ".800"-style ticks
-	if (xt == ColumnType.datetime && xf != indexField && df.length)
+	if (xt == ColumnKind.datetime && xf != indexField && df.length)
 	{
 		import std.algorithm : maxElement, minElement;
-		auto ts = df.rawColumn(xf).filter!(j => j.type == Json.Type.string).map!(j => j.get!string)
+		auto ts = values[].map!(r => r[xf]).filter!(j => j.type == Json.Type.string).map!(j => j.get!string)
 			.filter!(v => v.length >= 10).array;
 		if (ts.length && ts.maxElement[0 .. 10] == ts.minElement[0 .. 10])
 			xEnc["axis"] = jo("format", "%H:%M:%S", "labelOverlap", true);
@@ -279,7 +286,7 @@ mixin template Charts()
 	{
 		auto s = spec.clone;
 		if (data !is null)
-			s["data"] = jo("values", data.toRecords());
+			s["data"] = jo("values", recordsJson(data));
 		if (useContainerWidth && s["width"].type == Json.Type.undefined)
 			s["width"] = "container";
 		emit(jo("kind", "vega_lite", "spec", s, "fullWidth", useContainerWidth));
@@ -320,19 +327,19 @@ mixin template Charts()
 		auto lon = pick(longitude, ["lon", "lng", "long", "longitude"]);
 		if (lat is null || lon is null)
 			throw new StreamlitAPIException("map() needs latitude/longitude columns (e.g. 'lat' and 'lon'); found: "
-				~ (cast(string[]) df.columns.dup).join(", "));
-		bool colorCol = color.length && color[0] != '#' && df.hasColumn(color);
+				~ df.columns.join(", "));
+		bool colorCol = color.length && color[0] != '#' && df.columns.canFind(color);
 		auto pts = Json.emptyArray;
-		foreach (r; df)
+		foreach (r; recordsJson(df))
 		{
 			auto la = r[lat], lo = r[lon];
 			if (la.type == Json.Type.null_ || lo.type == Json.Type.null_)
 				continue;
-			auto p = jo("lat", r.get!double(lat), "lon", r.get!double(lon));
+			auto p = jo("lat", r[lat], "lon", r[lon]);
 			if (size.length)
-				p["size"] = r.get!double(size);
+				p["size"] = r[size];
 			if (colorCol)
-				p["color"] = r.get!string(color);
+				p["color"] = r[color];
 			pts ~= p;
 		}
 		emit(jo("kind", "map", "points", pts, "radius", radius, "color", colorCol ? null : color, "zoom", zoom,
@@ -389,8 +396,7 @@ mixin template Charts()
 
 unittest
 {
-	auto df = new DataFrame;
-	df.addColumn("day", [1, 2, 3]).addColumn("a.b", [1.0, 2, 3]).addColumn("c", [3, 2, 1]);
+	auto df = frame("day", [1, 2, 3], "a.b", [1.0, 2, 3], "c", [3, 2, 1]);
 	auto s = buildChartSpec("line", df, "day", null, null, 0, null, null);
 	assert(s["transform"][0]["fold"].length == 2);
 	assert(s["transform"][0]["fold"][0].get!string == `a\.b`);
@@ -406,12 +412,14 @@ unittest
 	assert("xOffset" !in buildChartSpec("bar", df, "day", ["a.b", "c"], null, 0, null, null, true)["encoding"]);
 	// a datetime x within one day: clock labels
 	import std.datetime : DateTime;
-	auto live = new DataFrame().addColumn("t", [DateTime(2026, 11, 18, 9, 0, 0), DateTime(2026, 11, 18, 9, 0, 5)])
-		.addColumn("v", [1.0, 2]);
+	auto live = frame("t", [DateTime(2026, 11, 18, 9, 0, 0), DateTime(2026, 11, 18, 9, 0, 5)], "v", [1.0, 2]);
 	assert(buildChartSpec("line", live, "t", ["v"], null, 0, null, null)["encoding"]["x"]["axis"]["format"].get!string == "%H:%M:%S");
-	auto days_ = new DataFrame().addColumn("t", [DateTime(2026, 11, 18, 9, 0, 0), DateTime(2026, 11, 20, 9, 0, 0)])
-		.addColumn("v", [1.0, 2]);
+	auto days_ = frame("t", [DateTime(2026, 11, 18, 9, 0, 0), DateTime(2026, 11, 20, 9, 0, 0)], "v", [1.0, 2]);
 	assert("axis" !in buildChartSpec("line", days_, "t", ["v"], null, 0, null, null)["encoding"]["x"]);
 	auto h = buildChartSpec("bar", df, "day", ["c"], "a.b", 0, null, null, false, true);
 	assert(h["encoding"]["yOffset"]["field"].get!string == `a\.b`);
+	// a groupBy result: plotted against its keys
+	auto k = buildChartSpec("bar", frame("k", ["a", "b", "a"], "v", [1, 2, 3]).groupBy("k").sum(), null, null, null, 0, null, null);
+	assert(k["encoding"]["x"]["field"].get!string == "k" && k["encoding"]["y"]["field"].get!string == "v");
+	assert(k["data"]["values"][0]["v"].get!long == 4);
 }

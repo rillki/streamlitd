@@ -55,7 +55,7 @@ void app(St st)
 		st.success("Submitted " ~ inForm.to!string ~ "/10" ~ (comment.length ? ": " ~ comment : ""));
 
 	st.header("Charts follow the scheme");
-	st.barChart(DataFrame.fromRows(["team", "score"],
+	st.barChart(frameFromJsonRows(["team", "score"],
 		[[Json("A"), Json(3)], [Json("B"), Json(5)], [Json("C"), Json(2)]]), x: "team", y: ["score"]);
 
 	if (st.queryParams.get("demo") == "broken")

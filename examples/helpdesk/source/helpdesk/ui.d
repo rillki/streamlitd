@@ -25,7 +25,7 @@ DataFrame ticketFrame(Ticket[] ts, Store s)
 		rows ~= [Json(t.id), Json("#" ~ idText(t.id)), Json(t.title), Json(s.customerName(t.customer)), Json(t.priority),
 			Json(t.status), Json(t.assignee.length ? t.assignee : "—"), Json((t0 - t.created) / 3600.0),
 			Json(t.isOpen ? t.slaUsed(t0) * 100 : 0.0)];
-	return DataFrame.fromRows(["id", "ticket", "title", "customer", "priority", "status", "assignee", "age", "sla"], rows);
+	return frameFromJsonRows(["id", "ticket", "title", "customer", "priority", "status", "assignee", "age", "sla"], rows);
 }
 
 /// Columns of the ticket table.

@@ -23,7 +23,7 @@
 | `executor.d` | runs sessions on vibe.d worker threads; the thread-safe outbox transport |
 | `delta.d` | `St` (DeltaGenerator): element paths, containers, the generic `widget()` helper, control flow, page config, themes, auth API |
 | `elements.d`, `widgets.d`, `layout.d`, `dataelements.d`, `charts.d`, `mediaelements.d`, `pages.d`, `fragments.d`, `components.d` | mixin templates with the `St` methods for each area |
-| `dataframe.d` | `DataFrame` |
+| `dataframe.d` | the bridge between pandaframe frames and the browser's JSON: table and chart payloads, frames from JSON, CSV export |
 | `cache.d` | `cacheData` / `cacheResource` |
 | `media.d` | in-memory media (images, downloads) and uploads |
 | `theme.d` | design styles (`DesignStyle`), color schemes, `Theme`, `ThemeTokens` |

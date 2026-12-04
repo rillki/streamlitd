@@ -108,15 +108,16 @@ and `labelVisibility: "visible" | "hidden" | "collapsed"`.
 | Python | D |
 |---|---|
 | `st.download_button(data=lambda: build())` | `st.downloadButton("Export", () => build(), "f.csv")` (built on click) |
-| `pd.read_csv("f.csv")` | `DataFrame.readCsv("f.csv")` / `DataFrame.fromCsv(text)` |
-| `pd.DataFrame(records)` | `DataFrame.fromStructs(rows)`, `DataFrame.fromJson(records, ["col1", "col2"])` |
-| `pd.DataFrame({"a": [...]})` | `new DataFrame().addColumn("a", [1, 2]).addColumn("b", ["x", "y"])` |
-| `df.head(5)`, `df.tail()`, `df[["a","b"]]` | `df.head(5)`, `df.tail()`, `df.select("a", "b")` |
-| `df[df.a > 3]` | `df.filter((Row r) => r.get!int("a") > 3)` |
-| `df.sort_values("a", ascending=False)` | `df.sortBy("a", false)` |
-| `df.groupby("k")["v"].sum().reset_index()` | `df.groupBy("k", ["v"], "sum")` (`sum`, `mean`, `count`, `min`, `max`) |
-| `df["a"].sum()`, `.mean()` | `df.sum("a")`, `df.mean("a")`, `df.min`, `df.max` |
-| `df.to_csv()` | `df.toCsv()`; `df.toCsv(',', true)` defuses `=…` formulas in text cells for Excel |
+| `import pandas as pd` | nothing: `import streamlitd;` imports [pandaframe](https://code.dlang.org/packages/pandaframe), pandas for D |
+| `pd.read_csv("f.csv", parse_dates=["d"])` | `readCsv("f.csv", parseDates: ["d"])`; text: `readCsv(Text(text))` |
+| `pd.DataFrame(records)` | `DataFrame.fromStructs(rows)`, `frameFromRecords(jsonRecords, ["col1", "col2"])` |
+| `pd.DataFrame({"a": [...]})` | `frame("a", [1, 2], "b", ["x", "y"])` |
+| `df.head(5)`, `df.tail()`, `df[["a","b"]]` | `df.head(5)`, `df.tail()`, `df[["a", "b"]]` |
+| `df[df.a > 3]` | `df[df["a"].gt(3)]`, or a D lambda: `df.query!(r => r.get!long("a") > 3)` |
+| `df.sort_values("a", ascending=False)` | `df.sortValues("a", ascending: false)` |
+| `df.groupby("k")["v"].sum()` | `df.groupBy("k")[["v"]].sum()` (the keys are the index; tables and charts show them) |
+| `df["a"].sum()`, `.mean()` | `df["a"].sum()`, `df["a"].mean()`, `df["a"].sum!long` for an integer |
+| `df.to_csv(index=False)` | `csvText(df)`; `csvText(df, ',', true)` defuses `=…` formulas in text cells for Excel |
 | `st.dataframe(df, height=, hide_index=True, column_order=)` | `st.dataframe(df, height:, hideIndex: true, columnOrder:)` |
 | `st.table(df)` | `st.table(df)` |
 | `st.dataframe(df, column_config={"a": st.column_config.NumberColumn("A", format="%.1f%%")})` | `st.dataframe(df, columnConfig: ["a": ColumnConfig.number("A", format: "%.1f%%")])` |

@@ -11,11 +11,11 @@ and `height`. They render with Vega-Lite, which is bundled, and follow the activ
 
 <!-- wrap -->
 ```d
-auto df = new DataFrame()
-    .addColumn("day", [1, 2, 3, 4])
-    .addColumn("sales", [10.0, 14, 9, 17])
-    .addColumn("costs", [7.0, 8, 8, 9])
-    .addColumn("team", ["A", "B", "A", "B"]);
+auto df = frame(
+    "day", [1, 2, 3, 4],
+    "sales", [10.0, 14, 9, 17],
+    "costs", [7.0, 8, 8, 9],
+    "team", ["A", "B", "A", "B"]);
 
 st.lineChart(df, x: "day", y: ["sales", "costs"]);        // several series → legend
 st.areaChart(df, x: "day", y: ["sales", "costs"], stack: false);
@@ -45,7 +45,7 @@ the spec's data:
 
 <!-- wrap -->
 ```d
-auto df = new DataFrame().addColumn("product", ["A", "B", "C"]).addColumn("revenue", [5.0, 3, 2]);
+auto df = frame("product", ["A", "B", "C"], "revenue", [5.0, 3, 2]);
 st.vegaLiteChart(`{
     "mark": {"type": "arc", "innerRadius": 50},
     "encoding": {
@@ -90,11 +90,11 @@ Maps are a [build option](configuration.md#build-options-dub-versions) too:
 
 <!-- wrap -->
 ```d
-auto cities = new DataFrame()
-    .addColumn("city", ["Almaty", "Astana"])
-    .addColumn("lat", [43.2389, 51.1694])
-    .addColumn("lon", [76.8897, 71.4491])
-    .addColumn("radius_m", [40_000.0, 30_000]);
+auto cities = frame(
+    "city", ["Almaty", "Astana"],
+    "lat", [43.2389, 51.1694],
+    "lon", [76.8897, 71.4491],
+    "radius_m", [40_000.0, 30_000]);
 st.map(cities, size: "radius_m", color: "#0068c9", height: 400);
 ```
 
@@ -127,7 +127,7 @@ st.video("data/intro.mp4");
 
 if (auto f = st.fileUploader("Upload a CSV", ["csv"]))
 {
-    auto df = DataFrame.fromCsv(f.text);
+    auto df = readCsv(Text(f.text));
     st.write(f.name, "has", df.length, "rows");
 }
 foreach (f; st.fileUploaderMulti("Images", ["png", "jpg"]))
@@ -136,8 +136,8 @@ foreach (f; st.fileUploaderMulti("Images", ["png", "jpg"]))
 st.downloadButton("Download report", "a,b\n1,2\n", "report.csv", "text/csv");
 
 // built only when clicked, not on every run (e.g. a large Excel export)
-DataFrame buildReport() { return new DataFrame().addColumn("a", [1, 2]); }
-st.downloadButton("Export", () => buildReport().toCsv(), "report.csv", "text/csv");
+DataFrame buildReport() { return frame("a", [1, 2]); }
+st.downloadButton("Export", () => csvText(buildReport()), "report.csv", "text/csv");
 ```
 
 With a function instead of data, the file is built when the viewer clicks, on a thread of its own,
@@ -145,7 +145,7 @@ so a slow export neither slows down every run nor holds up other users. The link
 button is on the page; it does not rerun the app.
 
 **Text people typed, opened in Excel.** A cell such as `=HYPERLINK("http://…")` runs as a formula
-when the CSV is opened in a spreadsheet ("CSV injection"). `toCsv(',', true)` puts a `'` before
+when the CSV is opened in a spreadsheet ("CSV injection"). `csvText(df, ',', true)` puts a `'` before
 text that starts with `=`, `+`, `-`, `@`, Tab or CR (numbers stay as they are). Use it for exports
 of data that users typed: ticket titles, names, comments.
 The "CSV" download button of the tables applies the same rule to its exports.

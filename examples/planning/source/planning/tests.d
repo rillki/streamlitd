@@ -68,8 +68,8 @@ unittest // reading the edited table back
 	assert(brandsFrom(df, s, problems).length == 7 && !problems.length);
 	Json[] row0;
 	foreach (c; df.columns)
-		row0 ~= df.cell(0, c);
-	auto bad = DataFrame.fromRows(df.columns.dup, [row0, row0, [Json("Nobody"), Json("X")] ~ row0[2 .. $]]);
+		row0 ~= cellJson(df, 0, c);
+	auto bad = frameFromJsonRows(df.columns.dup, [row0, row0, [Json("Nobody"), Json("X")] ~ row0[2 .. $]]);
 	brandsFrom(bad, s, problems);
 	assert(problems.length == 2 && problems[0].canFind("twice") && problems[1].canFind("supplier"));
 }

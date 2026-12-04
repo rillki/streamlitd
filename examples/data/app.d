@@ -23,10 +23,7 @@ DataFrame loadSales(int n)
 DataFrame waves(int points)
 {
 	auto x = iota(points).map!(i => i * 0.2).array;
-	return new DataFrame()
-		.addColumn("x", x)
-		.addColumn("sin", x.map!(v => sin(v)).array)
-		.addColumn("cos", x.map!(v => cos(v)).array);
+	return frame("x", x, "sin", x.map!(v => sin(v)).array, "cos", x.map!(v => cos(v)).array);
 }
 
 void app(St st)
@@ -36,32 +33,19 @@ void app(St st)
 
 	auto df = cacheData!loadSales(24);
 	auto region = st.sidebar.multiselect("Regions", ["North", "South", "East", "West"], ["North", "South", "East", "West"]);
-	auto filtered = df.filter((Row r) {
-		foreach (x; region)
-			if (x == r.get!string("region"))
-				return true;
-		return false;
-	});
+	auto filtered = df[df["region"].isin(region)];
 
 	auto m = st.columns(3);
 	m[0].metric("Rows", cast(long) filtered.length);
-	m[1].metric("Units", format("%.0f", filtered.sum("units")));
-	m[2].metric("Revenue", format("$%.2f", filtered.sum("revenue")));
+	m[1].metric("Units", format("%d", filtered["units"].sum!long));
+	m[2].metric("Revenue", format("$%.2f", filtered["revenue"].sum()));
 
 	st.subheader("st.dataframe");
 	st.dataframe(filtered, height: 250);
 
 	st.subheader("Column configuration, totals and colours");
 	alias C = ColumnConfig;
-	auto report = new DataFrame()
-		.addColumn("region", ["North", "South", "East", "West"])
-		.addColumn("units", [120, 95, 143, 88])
-		.addColumn("revenue", [12_500.5, 9_800.0, 15_230.25, 7_100.0])
-		.addColumn("share", [28.0, 22.0, 34.0, 16.0])
-		.addColumn("change", [13.6, -5.8, 16.3, -4.1])
-		.addColumn("target", [80, 65, 95, 50])
-		.addColumn("updated", ["2026-11-02", "2026-11-05", "2026-11-04", "2026-10-30"])
-		.addColumn("site", ["https://example.com/north", "https://example.com/south", "https://example.com/east",
+	auto report = frame("region", ["North", "South", "East", "West"], "units", [120, 95, 143, 88], "revenue", [12_500.5, 9_800.0, 15_230.25, 7_100.0], "share", [28.0, 22.0, 34.0, 16.0], "change", [13.6, -5.8, 16.3, -4.1], "target", [80, 65, 95, 50], "updated", ["2026-11-02", "2026-11-05", "2026-11-04", "2026-10-30"], "site", ["https://example.com/north", "https://example.com/south", "https://example.com/east",
 			"https://example.com/west"]);
 	st.dataframe(report, hideIndex: true, columnConfig: [
 		"region": C.text("Region", pinned: true),
@@ -76,13 +60,7 @@ void app(St st)
 		cellStyle: (size_t row, string col, Json v) => col == "units" && v.get!long < 100 ? "bg:warning" : null);
 
 	st.subheader("Selection and tree rows");
-	auto brands = new DataFrame()
-		.addColumn("manager", ["Ann", "Ann", "Ann", "Bob", "Bob"])
-		.addColumn("supplier", ["ACME", "ACME", "Globex", "Initech", "Initech"])
-		.addColumn("brand", ["Rocket", "Anvil", "Gizmo", "Stapler", "Printer"])
-		.addColumn("orders", [12, 7, 9, 4, 11])
-		.addColumn("amount", [1_200.0, 650.0, 980.0, 210.0, 1_500.0])
-		.addColumn("id", ["b1", "b2", "b3", "b4", "b5"]);
+	auto brands = frame("manager", ["Ann", "Ann", "Ann", "Bob", "Bob"], "supplier", ["ACME", "ACME", "Globex", "Initech", "Initech"], "brand", ["Rocket", "Anvil", "Gizmo", "Stapler", "Printer"], "orders", [12, 7, 9, 4, 11], "amount", [1_200.0, 650.0, 980.0, 210.0, 1_500.0], "id", ["b1", "b2", "b3", "b4", "b5"]);
 	// a tree: manager › supplier › brand, with sums per group; click a row to select it
 	auto pick = st.dataframe(brands, hideIndex: true, groupBy: ["manager", "supplier"], expanded: 1,
 		totals: ["brand": "Total", "orders": "sum", "amount": "sum"], onSelect: "rerun", rowKey: "id", key: "brands",
@@ -99,7 +77,7 @@ void app(St st)
 
 	st.subheader("Charts");
 	auto c = st.columns(2);
-	c[0].barChart(filtered.groupBy("region", ["units", "revenue"], "sum"), x: "region", y: ["units"]);
+	c[0].barChart(filtered.groupBy("region", sort: false)[["units", "revenue"]].sum(), y: ["units"]);
 	c[1].lineChart(cacheData!waves(60), x: "x", y: ["sin", "cos"]);
 	auto c2 = st.columns(2);
 	c2[0].areaChart(cacheData!waves(60), x: "x");
@@ -107,18 +85,15 @@ void app(St st)
 	st.vegaLiteChart(`{"mark": {"type": "arc", "innerRadius": 50}, "encoding": {"theta": {"field": "revenue", "aggregate": "sum", "type": "quantitative"}, "color": {"field": "product", "type": "nominal"}}, "height": 250}`, filtered);
 
 	st.subheader("st.data_editor");
-	auto todo = new DataFrame()
-		.addColumn("task", ["Write D code", "Run tests", "Ship it"])
-		.addColumn("done", [true, false, false])
-		.addColumn("hours", [3, 1, 2]);
-	todo.addColumn("priority", ["high", "normal", "low"]);
+	auto todo = frame("task", ["Write D code", "Run tests", "Ship it"], "done", [true, false, false], "hours", [3, 1, 2]);
+	todo["priority"] = ["high", "normal", "low"];
 	auto edited = st.dataEditor(todo, numRows: "dynamic", key: "todo", columnConfig: [
 		"task": ColumnConfig.text("Task", required: true),
 		"hours": ColumnConfig.number("Hours", min: 0, max: 24, step: 1),
 		"priority": ColumnConfig.select("Priority", ["high", "normal", "low"], required: true),
 	]);
-	st.write(format("Total hours: **%.0f**, done: **%d/%d**", edited.sum("hours"),
-		edited.filter(r => r.get!bool("done")).length, edited.length));
+	st.write(format("Total hours: **%.0f**, done: **%d/%d**", edited["hours"].sum(),
+		edited["done"].fillna(false).sum!long, edited.length));
 
 	st.subheader("st.table");
 	st.table(df.head(3));
@@ -130,13 +105,13 @@ void app(St st)
 		st.write(format("Uploaded **%s** (%d bytes)", up.name, up.size));
 		try
 		{
-			auto u = DataFrame.fromCsv(up.text);
+			auto u = readCsv(Text(up.text), inferDates: true);
 			st.dataframe(u);
 		}
 		catch (Exception e)
 			st.error("Could not parse CSV: " ~ e.msg);
 	}
-	if (st.downloadButton("Download sales CSV", filtered.toCsv(), "sales.csv", "text/csv"))
+	if (st.downloadButton("Download sales CSV", csvText(filtered), "sales.csv", "text/csv"))
 		st.toast("Download started");
 
 	st.subheader("st.image");

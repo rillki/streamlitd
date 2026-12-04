@@ -30,14 +30,14 @@ package(planning) ImportRow[] parseImport(string csv, out string[] problems)
 {
 	DataFrame df;
 	try
-		df = DataFrame.fromCsv(csv);
+		df = readCsv(Text(csv));
 	catch (Exception e)
 	{
 		problems ~= "Not a CSV file: " ~ e.msg;
 		return null;
 	}
 	foreach (c; ["supplier", "brand", "month", "amount"])
-		if (!df.hasColumn(c))
+		if (!df.columns.canFind(c))
 			problems ~= "The column \"" ~ c ~ "\" is missing.";
 	if (problems.length)
 		return null;
@@ -50,10 +50,10 @@ package(planning) ImportRow[] parseImport(string csv, out string[] problems)
 	foreach (i; 0 .. df.length)
 	{
 		auto line = "Line " ~ (i + 2).to!string ~ ": ";
-		string str(string c) { auto v = df.cell(i, c); return v.type == Json.Type.string ? v.get!string.strip : v.toString; }
+		string str(string c) { auto v = cellJson(df, i, c); return v.type == Json.Type.string ? v.get!string.strip : v.type == Json.Type.null_ ? "" : v.toString; }
 		double num(string c)
 		{
-			auto v = df.cell(i, c);
+			auto v = cellJson(df, i, c);
 			if (v.type == Json.Type.int_) return v.get!long;
 			if (v.type == Json.Type.float_) return v.get!double;
 			return str(c).to!double;
@@ -227,7 +227,7 @@ private void review(St st)
 	foreach (c; changes)
 		t ~= [Json(c.kind), Json(c.supplier), Json(c.brand), Json(monthNames[c.month - 1]), Json(c.before), Json(c.after),
 			Json(c.note)];
-	auto df = DataFrame.fromRows(["change", "supplier", "brand", "month", "before", "after", "note"], t);
+	auto df = frameFromJsonRows(["change", "supplier", "brand", "month", "before", "after", "note"], t);
 	auto counts = ["added": 0, "changed": 0, "same": 0, "skipped": 0];
 	foreach (c; changes)
 		counts[c.kind]++;

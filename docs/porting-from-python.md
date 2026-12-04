@@ -46,7 +46,7 @@ import std.format : format;
 
 DataFrame load(string path)
 {
-    return DataFrame.readCsv(path);
+    return readCsv(path);
 }
 
 void app(St st)
@@ -63,18 +63,17 @@ void app(St st)
         minTotal = slider("Minimum total", 0, 1000, 100);
     }
 
-    auto view = df.filter((Row r) =>
-        statuses.canFind(r.get!string("status")) && r.get!double("total") >= minTotal);
+    auto view = df[df["status"].isin(statuses) & df["total"].ge(minTotal)];
 
     auto c = st.columns(2);
     c[0].metric("Orders", cast(long) view.length);
-    c[1].metric("Revenue", format("$%,.0f", view.sum("total")));
+    c[1].metric("Revenue", format("$%,.0f", view["total"].sum()));
 
-    st.barChart(view.groupBy("status", ["total"], "sum"), x: "status", y: ["total"]);
+    st.barChart(view.groupBy("status")[["total"]].sum(), y: ["total"]);
     st.dataframe(view, hideIndex: true);
 
     if (st.button("Export"))
-        st.downloadButton("Download CSV", view.toCsv(), "orders.csv");
+        st.downloadButton("Download CSV", csvText(view), "orders.csv");
 }
 
 mixin StreamlitMain!app;
@@ -87,7 +86,7 @@ What changed:
 | module-level script | `void app(St st)` + `mixin StreamlitMain!app` | D needs a function; the mixin generates `main` |
 | `@st.cache_data(ttl=600)` decorator | `cacheData!(load, 600)(args)` at the call site | D has no decorators; the template wraps the call |
 | `with st.sidebar:` + assignments | `with (st.sidebar) { ... }` with variables declared before | D's `with` block has its own scope for declarations |
-| pandas boolean indexing | `df.filter((Row r) => ...)` | DataFrame API; `r.get!T("col")` gives typed access |
+| pandas boolean indexing | `df[mask]`, with `isin`, `ge` and `&` | pandaframe is pandas for D; comparisons are methods because D's `>=` must return `bool` |
 | `f"{x:,.0f}"` | `format("%,.0f", x)` | `std.format` |
 | `default=` keyword | 3rd positional argument | Same order as the Python parameters; named works too: `default_:` |
 | `y="total"` | `y: ["total"]` | `y` is always a list of columns |
@@ -179,7 +178,7 @@ options are ignored with a warning. See [Configuration](configuration.md).
 Python apps that put user input into `st.markdown` render it as Markdown, and so would a direct
 port. Where people see each other's text, wrap it in `escapeMarkdown`
 ([User text in Markdown](security-and-performance.md#user-text-in-markdown)). For exports opened in Excel, use
-`toCsv(',', true)` (the tables' "CSV" download button does this by itself). `[server] externalImages =
+`csvText(df, ',', true)` (the tables' "CSV" download button does this by itself). `[server] externalImages =
 false` blocks images from other sites as a safety net. [Example apps](examples.md#pitfalls) lists
 more of what a shared app must check.
 

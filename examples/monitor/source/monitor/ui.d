@@ -40,7 +40,7 @@ DataFrame series(Metrics m, string metric, string[] svcs, size_t n)
 			names ~= svc;
 			values ~= valueOf(s, metric);
 		}
-	return new DataFrame().addColumn("time", times).addColumn("service", names).addColumn(metric, values);
+	return frame("time", times, "service", names, metric, values);
 }
 
 /// The average of one metric over all services at each of the last `n` samples.

@@ -131,16 +131,19 @@ private void storeEntry(string id, string k, Variant v, SysTime now, size_t maxE
 }
 
 /// Memoize `fn` by its arguments (`@st.cache_data`). Shared between all sessions; like
-/// Streamlit, callers get a copy (via `.dup`, e.g. arrays and `DataFrame`) so mutating the
+/// Streamlit, callers get a copy (pandaframe's `DataFrame`/`Series` via `copy()`, which is copy-on-write and
+/// cheap; arrays and other types via `.dup`) so mutating the
 /// result does not change the cache. `ttlSeconds` = 0 means no expiry; `maxEntries` = 0 means unbounded.
 template cacheData(alias fn, long ttlSeconds = 0, size_t maxEntries = 0)
 {
 	ReturnType!fn cacheData(Parameters!fn args)
 	{
 		auto v = cachedCall!(fn, ttlSeconds, maxEntries)(args);
-		// `v.dup()` with parentheses: for a class method such as `DataFrame.dup`, `typeof(v.dup)` is
-		// the function's type, which would silently skip the copy and share the cached object
-		static if (is(typeof(v.dup()) : ReturnType!fn))
+		// `v.dup()` with parentheses: for a class method, `typeof(v.dup)` is the function's type, which
+		// would silently skip the copy and share the cached object
+		static if (is(ReturnType!fn : imported!"pandaframe".DataFrame) || is(ReturnType!fn : imported!"pandaframe".Series))
+			return v is null ? v : v.copy();
+		else static if (is(typeof(v.dup()) : ReturnType!fn))
 			return v is null ? v : v.dup();
 		else
 			return v;

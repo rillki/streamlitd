@@ -147,7 +147,7 @@ private void bulkActions(St st, St f, Store s, string user, Task[] list, TaskLis
 		rows ~= [Json(x.id), Json(x.done), Json(x.title), Json(x.due.length ? x.due : null), Json(x.priority),
 			Json(x.tags.join(", "))];
 	alias C = ColumnConfig;
-	auto sel = f.dataframe(DataFrame.fromRows(["id", "done", "title", "due", "priority", "tags"], rows), hideIndex: true,
+	auto sel = f.dataframe(frameFromJsonRows(["id", "done", "title", "due", "priority", "tags"], rows), hideIndex: true,
 		onSelect: "rerun", selectionMode: "multi-row", rowKey: "id", key: "bulk-table", maxHeight: 380,
 		columnConfig: ["id": C.hide(), "done": C.checkbox("Done", width: "small"), "title": C.text("Task", width: "large"),
 			"due": C.date("Due", format: "DD.MM.YYYY"), "priority": C.text("Priority", width: "small"), "tags": C.text("Tags")],

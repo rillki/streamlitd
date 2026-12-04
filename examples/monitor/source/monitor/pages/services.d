@@ -22,7 +22,7 @@ void servicesPage(St st)
 				continue;
 			rows ~= [Json(svc), Json(health(s[0])), Json(s[0].cpu), Json(s[0].latency), Json(s[0].errors)];
 		}
-		auto df = DataFrame.fromRows(["service", "health", "cpu", "latency", "errors"], rows);
+		auto df = frameFromJsonRows(["service", "health", "cpu", "latency", "errors"], rows);
 		auto sel = f.dataframe(df, hideIndex: true, onSelect: "rerun", rowKey: "service", key: "svc",
 			columnConfig: [
 				"service": C.text("Service", pinned: true),

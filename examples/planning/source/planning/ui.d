@@ -28,7 +28,7 @@ DataFrame planFrame(Store s)
 			r ~= Json(b.plan[m]);
 		rows ~= r;
 	}
-	return DataFrame.fromRows(names, rows);
+	return frameFromJsonRows(names, rows);
 }
 
 /// Columns of the plan editor: closed months are read-only.
@@ -55,8 +55,8 @@ Brand[] brandsFrom(DataFrame df, Store s, out string[] problems)
 	bool[string] seen;
 	foreach (i; 0 .. df.length)
 	{
-		auto sup = df.cell(i, "supplier").opt!string(null);
-		auto name = df.cell(i, "brand").opt!string(null).strip;
+		auto sup = cellJson(df, i, "supplier").opt!string(null);
+		auto name = cellJson(df, i, "brand").opt!string(null).strip;
 		auto row = "Row " ~ (i + 1).to!string ~ ": ";
 		if (!sup.length || sup !in idOf) { problems ~= row ~ "choose a supplier."; continue; }
 		if (!name.length) { problems ~= row ~ "the brand has no name."; continue; }
@@ -64,12 +64,12 @@ Brand[] brandsFrom(DataFrame df, Store s, out string[] problems)
 		if (r.length >= maxBrands) { problems ~= "At most " ~ maxBrands.to!string ~ " brands."; break; }
 		seen[sup ~ "/" ~ name] = true;
 		Brand b;
-		b.id = df.cell(i, "id").opt!string(null); // null for new rows
+		b.id = cellJson(df, i, "id").opt!string(null); // null for new rows
 		b.supplier = idOf[sup];
 		b.name = name;
 		foreach (m; 0 .. 12)
 		{
-			auto v = df.cell(i, monthCol(m + 1));
+			auto v = cellJson(df, i, monthCol(m + 1));
 			b.plan[m] = v.type == Json.Type.float_ ? v.get!double : v.type == Json.Type.int_ ? v.get!long : 0;
 		}
 		r ~= b;
@@ -84,7 +84,7 @@ DataFrame changesFrame(PlanChange[] cs)
 	foreach (c; cs)
 		rows ~= [Json(c.kind), Json(c.supplier), Json(c.brand), Json(c.month ? monthNames[c.month - 1] : "—"),
 			Json(c.before), Json(c.after), Json(c.after - c.before)];
-	return DataFrame.fromRows(["change", "supplier", "brand", "month", "before", "after", "delta"], rows);
+	return frameFromJsonRows(["change", "supplier", "brand", "month", "before", "after", "delta"], rows);
 }
 
 ColumnConfig[string] changeColumns()
@@ -106,7 +106,7 @@ string delegate(size_t, string, Json) changeStyleFor(DataFrame df)
 	return (size_t row, string col, Json v) {
 		if (col != "change")
 			return null;
-		switch (df.cell(row, "change").get!string)
+		switch (cellJson(df, row, "change").get!string)
 		{
 			case "added": return "bg:success";
 			case "removed": return "bg:error";

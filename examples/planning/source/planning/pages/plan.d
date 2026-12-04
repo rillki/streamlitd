@@ -86,5 +86,5 @@ void planPage(St st)
 		st.error("Not saved: the plan was changed by someone else in the meantime.");
 	}
 
-	st.downloadButton("Download plan (CSV)", () => planFrame(store).drop("id").toCsv(',', true), "plan.csv", "text/csv", icon: ":material/download:");
+	st.downloadButton("Download plan (CSV)", () => csvText(planFrame(store).drop(columns: ["id"]), ',', true), "plan.csv", "text/csv", icon: ":material/download:");
 }

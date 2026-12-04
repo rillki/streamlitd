@@ -24,7 +24,7 @@ DataFrame taskFrame(Store s)
 		rows ~= [Json(t.id), Json(phaseName.get(t.phase, "—")), Json((t.milestone ? "◆ " : "") ~ t.name), Json(t.start),
 			Json(t.end), Json(t.days_), Json(t.progress), Json(t.assignee), Json(statusOf(t, d)),
 			Json(t.dependsOn.map!(x => taskName.get(x, x)).join(", "))];
-	return DataFrame.fromRows(["id", "phase", "task", "start", "end", "days", "progress", "assignee", "status", "after"], rows);
+	return frameFromJsonRows(["id", "phase", "task", "start", "end", "days", "progress", "assignee", "status", "after"], rows);
 }
 
 void tablePage(St st)
@@ -55,7 +55,7 @@ void tablePage(St st)
 			totals: ["task": "count", "days": "sum", "progress": "mean"],
 			cellStyle: (size_t r, string col, Json v) {
 				if (col != "status" && col != "end") return null;
-				auto status = df.cell(r, "status").get!string;
+				auto status = cellJson(df, r, "status").get!string;
 				if (status == "late") return col == "end" ? "text:error bold" : "bg:error";
 				if (status == "behind" && col == "status") return "bg:warning";
 				if (status == "done" && col == "status") return "bg:success";
@@ -66,5 +66,5 @@ void tablePage(St st)
 		if (edit.length && s.task(edit).id.length)
 			taskDialog(st, s, s.task(edit), "edit-task");
 	}, refreshOn: topic, key: "table");
-	st.downloadButton("Export CSV", () => taskFrame(store).drop("id").toCsv(',', true), "tasks.csv", "text/csv", icon: ":material/download:");
+	st.downloadButton("Export CSV", () => csvText(taskFrame(store).drop(columns: ["id"]), ',', true), "tasks.csv", "text/csv", icon: ":material/download:");
 }

@@ -55,7 +55,7 @@ void customers(St st)
 	Json[][] rows;
 	foreach (c; cs)
 		rows ~= [Json(c.id), Json(c.name), Json(c.plan), Json(c.seats), Json(c.email)];
-	auto df = DataFrame.fromRows(["id", "name", "plan", "seats", "email"], rows);
+	auto df = frameFromJsonRows(["id", "name", "plan", "seats", "email"], rows);
 	auto edited = st.dataEditor(df, key: "customers-editor", numRows: "dynamic", hideIndex: true, maxRows: 500, columnConfig: [
 		"id": C.text("Id", disabled: true),
 		"name": C.text("Name", required: true, maxChars: 100),
@@ -66,8 +66,8 @@ void customers(St st)
 	Customer[] next;
 	foreach (r; 0 .. edited.length)
 	{
-		string str(string col) { auto v = edited.cell(r, col); return v.type == Json.Type.string ? v.get!string : null; }
-		auto seats = edited.cell(r, "seats");
+		string str(string col) { auto v = cellJson(edited, r, col); return v.type == Json.Type.string ? v.get!string : null; }
+		auto seats = cellJson(edited, r, "seats");
 		next ~= Customer(str("id"), str("name"), str("plan").length ? str("plan") : "free",
 			seats.type == Json.Type.int_ ? cast(int) seats.get!long : 1, str("email"));
 	}

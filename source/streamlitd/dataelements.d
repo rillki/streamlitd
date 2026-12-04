@@ -4,6 +4,7 @@ module streamlitd.dataelements;
 import std.conv : to;
 import vibe.data.json;
 
+import pandaframe : DataFrame, ColumnKind, toTableJson, frame;
 import streamlitd.dataframe;
 import streamlitd.util;
 import streamlitd.columnconfig;
@@ -34,51 +35,50 @@ package bool cellAllowed(Json v, const ColumnConfig c)
 
 /// Apply a data_editor state (`{edited, added, deleted}`) to a frame.
 /// Returns the resulting frame and fills `rowMap` with the source of each output row
-/// (original row index, or `-(k+1)` for the k-th added row).
+/// (original row position, or `-(k+1)` for the k-th added row). Values are converted to the column's kind
+/// (`scalarFor`); the source frame is not changed. The result has a fresh `0 .. n-1` index (`dataEditor` keeps a
+/// frame's labelled index itself).
 DataFrame applyEditorState(DataFrame src, Json state, out long[] rowMap, const ColumnConfig[string] config = null,
 	const string[] disabledCols = null, size_t maxRows = 0)
 {
 	import std.algorithm : canFind;
-	auto df = src.dup;
+	auto names = src.columns;
 	bool[long] deleted;
+	Json[string][size_t] edits;
 	if (state.type == Json.Type.object)
 	{
 		if (state["deleted"].type == Json.Type.array)
 			foreach (d; state["deleted"])
-				deleted[d.to!long] = true;
+				if (d.type == Json.Type.int_)
+					deleted[d.get!long] = true;
 		if (state["edited"].type == Json.Type.object)
 			foreach (string r, cells; state["edited"])
 			{
-				auto ri = r.to!size_t;
-				if (ri >= df.length)
+				size_t ri;
+				try ri = r.to!size_t;
+				catch (Exception) continue;
+				if (ri >= src.length || cells.type != Json.Type.object)
 					continue;
 				foreach (string c, v; cells)
 				{
-					if (!df.hasColumn(c) || disabledCols.canFind(c))
+					if (!names.canFind(c) || disabledCols.canFind(c))
 						continue;
-					auto cv = coerceCell(v, df.typeOf(c));
 					if (auto cc = c in config)
-						if (cc.disabled || !cellAllowed(cv, *cc))
+						if (cc.disabled || !cellAllowed(coerceCell(v, columnKindOf(src, c)), *cc))
 							continue; // keep the old value
-					df.setCell(ri, c, cv);
+					edits[ri][c] = v;
 				}
 			}
 	}
-	auto res = new DataFrame;
-	foreach (ci, n; df.columns)
-		res.addColumn!Json(n, []);
-	foreach (ci; 0 .. df.width)
-		res.setType(ci, df.types[ci]);
-	foreach (i; 0 .. df.length)
-	{
-		if (cast(long) i in deleted)
-			continue;
-		Json[] row;
-		foreach (c; 0 .. df.width)
-			row ~= df.cell(i, c);
-		res.appendRow(row);
-		rowMap ~= cast(long) i;
-	}
+	auto df = withCells(src, edits);
+	long[] keep;
+	foreach (i; 0 .. cast(long) df.length)
+		if (i !in deleted)
+			keep ~= i;
+	if (keep.length != df.length)
+		df = df.iloc[keep];
+	rowMap = keep.dup;
+	Json[][] added;
 	if (state.type == Json.Type.object && state["added"].type == Json.Type.array)
 	{
 		long k = 0;
@@ -87,46 +87,29 @@ DataFrame applyEditorState(DataFrame src, Json state, out long[] rowMap, const C
 			if (maxRows && rowMap.length >= maxRows)
 				break; // more rows than allowed: the rest is ignored
 			Json[] row;
-			foreach (ci, n; df.columns)
+			foreach (n; names)
 			{
-				auto v = a.type == Json.Type.object && n in a ? a[n] : Json.undefined;
-				auto cv = v.type == Json.Type.undefined ? Json(null) : coerceCell(v, df.types[ci]);
+				auto v = a.type == Json.Type.object && n in a ? a[n] : Json(null);
 				if (auto cc = n in config)
+				{
+					auto cv = coerceCell(v, columnKindOf(src, n));
 					if (cv.type != Json.Type.null_ && !cellAllowed(cv, *cc))
-						cv = Json(null); // a new row may still be incomplete; invalid values are dropped
-				row ~= cv;
+						v = Json(null); // a new row may still be incomplete; invalid values are dropped
+				}
+				row ~= v;
 			}
-			res.appendRow(row);
+			added ~= row;
 			rowMap ~= -(k + 1);
 			k++;
 		}
 	}
-	return res;
+	return added.length ? withJsonRows(df, added) : df.resetIndex(drop: true);
 }
 
-/// Convert an edited value coming from the browser to the column type.
-Json coerceCell(Json v, ColumnType t)
+/// An edited value coming from the browser, converted to a column of kind `k` (as the frame will store it).
+Json coerceCell(Json v, ColumnKind k)
 {
-	try
-	{
-		if (v.type == Json.Type.null_ || v.type == Json.Type.undefined)
-			return Json(null);
-		final switch (t)
-		{
-			case ColumnType.integer:
-				if (v.type == Json.Type.string && v.get!string.length == 0) return Json(null);
-				return Json(cellAs!long(v));
-			case ColumnType.number:
-				if (v.type == Json.Type.string && v.get!string.length == 0) return Json(null);
-				return toJ(cellAs!double(v));
-			case ColumnType.boolean: return Json(cellAs!bool(v));
-			case ColumnType.text: case ColumnType.date: case ColumnType.datetime:
-				return Json(cellAs!string(v));
-			case ColumnType.object: return v;
-		}
-	}
-	catch (Exception)
-		return Json(null);
+	return scalarJson(scalarFor(v, k));
 }
 
 /// A cell picked in a `single-cell` selection.
@@ -171,10 +154,9 @@ package TableSelection decodeSelection(Json j, DataFrame d, string mode, string 
 	immutable limit = 2 * d.length + 1;
 	if (rowKey.length && j["keys"].type == Json.Type.array)
 	{
-		auto kc = d.colIndex(rowKey);
 		size_t[][string] byKey; // a key's rows (keys may repeat), in frame order
 		foreach (r; 0 .. d.length)
-			byKey[d.cell(r, kc).toString] ~= r;
+			byKey[cellJson(d, r, rowKey).toString] ~= r;
 		size_t n;
 		foreach (k; j["keys"])
 		{
@@ -218,7 +200,7 @@ package TableSelection decodeSelection(Json j, DataFrame d, string mode, string 
 			if (c.type == Json.Type.array && c.length == 2 && c[0].type == Json.Type.int_ && c[1].type == Json.Type.string)
 			{
 				auto r = c[0].get!long;
-				if (r >= 0 && r < d.length && d.hasColumn(c[1].get!string))
+				if (r >= 0 && r < d.length && d.columns.canFind(c[1].get!string))
 					s.cells = [TableCell(cast(size_t) r, c[1].get!string)];
 			}
 		}
@@ -235,7 +217,7 @@ package TableSelection decodeSelection(Json j, DataFrame d, string mode, string 
 			bool all = true;
 			foreach (i, g; path)
 			{
-				auto v = d.cell(r, d.colIndex(groupBy[i]));
+				auto v = cellJson(d, r, groupBy[i]);
 				all = all && (v.type == Json.Type.string ? v.get!string : v.toString) == g;
 			}
 			if (all)
@@ -248,9 +230,8 @@ package TableSelection decodeSelection(Json j, DataFrame d, string mode, string 
 	}
 	if (rowKey.length)
 	{
-		auto kc = d.colIndex(rowKey);
 		foreach (r; s.rows)
-			s.keys ~= d.cell(r, kc);
+			s.keys ~= cellJson(d, r, rowKey);
 	}
 	return s;
 }
@@ -293,10 +274,11 @@ package Json cellStylesJson(DataFrame d, string delegate(size_t row, string colu
 	auto styles = Json.emptyObject;
 	if (cellStyle is null)
 		return styles;
+	auto data = d.toTableJson().parseJsonString["data"];
 	foreach (r; 0 .. d.length)
 		foreach (c, n; d.columns)
 		{
-			auto s = cellStyle(r, n, d.cell(r, c));
+			auto s = cellStyle(r, n, data[r][c]);
 			if (s.length)
 				styles[r.to!string ~ "," ~ c.to!string] = s;
 		}
@@ -308,13 +290,22 @@ package Json cellStylesJson(DataFrame d, string delegate(size_t row, string colu
 package Json tableJson(DataFrame d, const ColumnConfig[string] columnConfig, const string[string] totals,
 	string delegate(size_t, string, Json) cellStyle, string what)
 {
-	auto j = d.toJson();
+	auto j = streamlitd.dataframe.tableJson(d);
 	auto ct = columnConfigJson(d.columns, columnConfig, totals, what);
 	if (ct["config"].length) j["config"] = ct["config"];
 	if (ct["totals"].length) j["totals"] = ct["totals"];
 	auto styles = cellStylesJson(d, cellStyle);
 	if (styles.length) j["styles"] = styles;
 	return j;
+}
+
+/// `edited` with the index names of `original` (resetIndex names an unnamed index "index"; setIndex keeps that
+/// name).
+package DataFrame withIndexOf(DataFrame edited, DataFrame original)
+{
+	if (original.index.isMulti)
+		return edited.renameAxis(original.index.names);
+	return edited.renameAxis(original.index.name);
 }
 
 /// Data elements mixed into `St`.
@@ -352,11 +343,12 @@ mixin template DataElements()
 			throw new StreamlitAPIException(`dataframe(): onSelect must be "ignore" or "rerun"`);
 		if (!["single-row", "multi-row", "single-cell"].canFind(selectionMode))
 			throw new StreamlitAPIException(`dataframe(): selectionMode must be "single-row", "multi-row" or "single-cell"`);
-		auto d = columnOrder.length ? df.select(columnOrder) : df;
-		if (rowKey.length && !d.hasColumn(rowKey))
+		auto shown = hasLabels(df) ? df.resetIndex() : df; // the row labels become the first columns
+		auto d = columnOrder.length ? shown[columnOrder] : shown;
+		if (rowKey.length && !d.columns.canFind(rowKey))
 			throw new StreamlitAPIException(`dataframe(): rowKey "` ~ rowKey ~ `" is not a column`);
 		foreach (g; groupBy)
-			if (!d.hasColumn(g))
+			if (!d.columns.canFind(g))
 				throw new StreamlitAPIException(`dataframe(): groupBy "` ~ g ~ `" is not a column`);
 		auto j = tableJson(d, columnConfig, totals, cellStyle, "dataframe()");
 		j["kind"] = "dataframe";
@@ -368,7 +360,7 @@ mixin template DataElements()
 		{
 			j["groupBy"] = toJ(groupBy);
 			j["expanded"] = expanded;
-			j["treeKey"] = key.length ? key : (cast(string[]) d.columns.dup).join("\x01") ~ "|" ~ groupBy.join("\x01");
+			j["treeKey"] = key.length ? key : d.columns.join("\x01") ~ "|" ~ groupBy.join("\x01");
 		}
 		if (key.length)
 			j["memoKey"] = "t:" ~ key; // the browser keeps the scroll position (and open groups) across reruns
@@ -380,7 +372,7 @@ mixin template DataElements()
 		j["selectionMode"] = selectionMode;
 		if (rowKey.length) j["rowKey"] = rowKey;
 		// without a rowKey, a selection is only meaningful for the same rows: a new id when they change
-		auto id = widgetId("dataframe", key, (cast(string[]) d.columns.dup).join("\x01"), selectionMode,
+		auto id = widgetId("dataframe", key, d.columns.join("\x01"), selectionMode,
 			rowKey.length ? rowKey : d.length.to!string, groupBy.join("\x01"));
 		immutable n = rowKey.length ? size_t.max : d.length;
 		auto sel = widget!TableSelection("dataframe", id, key, TableSelection.init, (TableSelection s) => selectionJson(s, n, rowKey.length > 0),
@@ -392,7 +384,7 @@ mixin template DataElements()
 	/// `st.dataframe` for JSON records.
 	void dataframe(Json records, int height = 0, bool hideIndex = false)
 	{
-		dataframe(DataFrame.fromJson(records), height, hideIndex);
+		dataframe(frameFromRecords(records), height, hideIndex);
 	}
 
 	/// `st.table` — static table (no sorting or scrolling); `columnConfig`, `totals` and
@@ -400,7 +392,7 @@ mixin template DataElements()
 	void table(DataFrame df, bool hideIndex = false, ColumnConfig[string] columnConfig = null,
 		string[string] totals = null, string delegate(size_t row, string column, Json value) cellStyle = null)
 	{
-		auto j = tableJson(df, columnConfig, totals, cellStyle, "table()");
+		auto j = tableJson(hasLabels(df) ? df.resetIndex() : df, columnConfig, totals, cellStyle, "table()");
 		j["kind"] = "table";
 		j["hideIndex"] = hideIndex;
 		emit(j);
@@ -417,21 +409,32 @@ mixin template DataElements()
 		ColumnConfig[string] columnConfig = null, string[] columnOrder = null, size_t maxRows = 0)
 	{
 		import std.array : join;
-		auto ct = columnConfigJson(df.columns, columnConfig, null, "dataEditor()");
-		auto id = widgetId("data_editor", key, (cast(string[]) df.columns.dup).join(","), df.length.to!string);
+		// a labelled index (a groupBy result, setIndex) is shown as read-only leading columns and kept in the
+		// result, as dataframe() shows it
+		string[] ixCols;
+		auto base = df;
+		if (hasLabels(df))
+		{
+			base = df.resetIndex();
+			ixCols = base.columns[0 .. base.columns.length - df.columns.length];
+		}
+		auto readOnly = disabled ~ ixCols;
+		auto ct = columnConfigJson(base.columns, columnConfig, null, "dataEditor()");
+		auto id = widgetId("data_editor", key, base.columns.join(","), base.length.to!string);
 		DataFrame result;
 		auto state = widget!Json("data_editor", id, key, Json.emptyObject, (Json v) => v, (Json j) {
 			if (j.type != Json.Type.object) throw new Exception("bad editor state");
 			return j;
 		}, onChange, Json.emptyObject, false, (Json st_) {
 			long[] rowMap;
-			result = applyEditorState(df, st_, rowMap, columnConfig, disabled, numRows == "dynamic" ? maxRows : 0);
-			auto j = (columnOrder.length ? result.select(columnOrder) : result).toJson();
+			auto edited = applyEditorState(base, st_, rowMap, columnConfig, readOnly, numRows == "dynamic" ? maxRows : 0);
+			auto j = parseJsonString(imported!"pandaframe.io.json".toTableJson(columnOrder.length ? edited[columnOrder] : edited));
+			result = ixCols.length ? imported!"streamlitd.dataelements".withIndexOf(edited.setIndex(ixCols), df) : edited;
 			if (ct["config"].length) j["config"] = ct["config"];
 			j["rowMap"] = toJ(rowMap);
 			j["numRows"] = numRows;
 			j["maxRows"] = maxRows;
-			j["disabledCols"] = toJ(disabled);
+			j["disabledCols"] = toJ(readOnly);
 			j["disabled"] = disabledAll;
 			j["hideIndex"] = hideIndex;
 			j["height"] = height;
@@ -443,13 +446,14 @@ mixin template DataElements()
 
 unittest
 {
-	auto df = new DataFrame;
-	df.addColumn("a", [1, 2, 3]).addColumn("b", ["x", "y", "z"]);
+	auto df = frame("a", [1, 2, 3], "b", ["x", "y", "z"]);
 	long[] map;
 	auto st = parseJsonString(`{"edited":{"1":{"a":"20","b":"Y"}},"deleted":[0],"added":[{"a":4}]}`);
 	auto r = applyEditorState(df, st, map);
 	assert(r.length == 3);
-	assert(r.column!long("a") == [20, 3, 4]);
-	assert(r.column!string("b") == ["Y", "z", null]);
+	assert(r["a"].toArray!long == [20, 3, 4]);
+	assert(cellJson(r, 0, "b").get!string == "Y" && cellJson(r, 2, "b").type == Json.Type.null_);
 	assert(map == [1, 2, -1]);
+	assert(r.index.isRange && r.index.start == 0);
+	assert(df["a"].toArray!long == [1, 2, 3]); // the source frame is unchanged
 }

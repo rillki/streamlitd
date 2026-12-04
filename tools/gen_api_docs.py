@@ -25,7 +25,7 @@ SECTIONS = [
     ("Accounts on `St`: roles, admin panel", "useradmin.d", "See [Authentication](authentication.md).", None),
     ("Accounts: sign-up, user store, roles, invites", "accounts.d", "See [Authentication](authentication.md#accounts-sign-up-and-roles).", None),
     ("Session state (`st.session`)", "state.d", "", None),
-    ("DataFrame", "dataframe.d", "", None),
+    ("Tables and JSON (`streamlitd.dataframe`)", "dataframe.d", "Helpers between pandaframe frames and the browser's JSON. Frames themselves are [pandaframe](https://code.dlang.org/packages/pandaframe)'s; see [Data and tables](data-and-tables.md#dataframe).", None),
     ("Caching", "cache.d", "", None),
     ("Blocking calls (`blocking`)", "blocking.d", "See [Threads and blocking](security-and-performance.md#threads-and-blocking-calls).", None),
     ("User text in Markdown (`escapeMarkdown`)", "text.d", "See [User text in Markdown](security-and-performance.md#user-text-in-markdown).", None),
