@@ -26,7 +26,7 @@
 		}
 	],
 	"dependencies": {
-		"pandaframe": "~>1.3.1",
+		"pandaframe": "~>1.3.2",
 		"vibe-d:http": "~>0.10.3",
 		"vibe-d:web": "~>0.10.3"
 	},
