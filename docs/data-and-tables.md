@@ -66,7 +66,8 @@ st.downloadButton("CSV", csvText(df), "data.csv");
 
 A frame whose index holds data (a `groupBy` result, `setIndex("day")`) is shown with the index as its first
 column(s), and charts use it as the x axis. The plain row numbers that filtering and sorting leave are not
-shown.
+shown. An index level takes its name ("index" when it has none); if a column already has that name, as after
+`setIndex("id", drop: false)`, the index column is shown as "id (index)".
 
 streamlitd adds a few helpers for the JSON the browser exchanges (module `streamlitd.dataframe`):
 `cellJson(df, row, col)` reads one cell as `Json`, `withJsonRows(df, rows)` appends rows of `Json` values

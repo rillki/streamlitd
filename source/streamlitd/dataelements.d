@@ -4,7 +4,7 @@ module streamlitd.dataelements;
 import std.conv : to;
 import vibe.data.json;
 
-import pandaframe : DataFrame, ColumnKind, toTableJson, frame;
+import pandaframe : DataFrame, ColumnKind, frame;
 import streamlitd.dataframe;
 import streamlitd.util;
 import streamlitd.columnconfig;
@@ -155,8 +155,8 @@ package TableSelection decodeSelection(Json j, DataFrame d, string mode, string 
 	if (rowKey.length && j["keys"].type == Json.Type.array)
 	{
 		size_t[][string] byKey; // a key's rows (keys may repeat), in frame order
-		foreach (r; 0 .. d.length)
-			byKey[cellJson(d, r, rowKey).toString] ~= r;
+		foreach (r, k; columnJson(d, rowKey))
+			byKey[k.toString] ~= r;
 		size_t n;
 		foreach (k; j["keys"])
 		{
@@ -212,12 +212,15 @@ package TableSelection decodeSelection(Json j, DataFrame d, string mode, string 
 		string[] path;
 		foreach (p; j["group"])
 			path ~= p.type == Json.Type.string ? p.get!string : p.toString;
+		Json[][] levels;
+		foreach (i; 0 .. path.length)
+			levels ~= columnJson(d, groupBy[i]);
 		foreach (r; 0 .. d.length)
 		{
 			bool all = true;
 			foreach (i, g; path)
 			{
-				auto v = cellJson(d, r, groupBy[i]);
+				auto v = levels[i][r];
 				all = all && (v.type == Json.Type.string ? v.get!string : v.toString) == g;
 			}
 			if (all)
@@ -230,8 +233,9 @@ package TableSelection decodeSelection(Json j, DataFrame d, string mode, string 
 	}
 	if (rowKey.length)
 	{
+		auto keys = columnJson(d, rowKey);
 		foreach (r; s.rows)
-			s.keys ~= cellJson(d, r, rowKey);
+			s.keys ~= keys[r];
 	}
 	return s;
 }
@@ -269,14 +273,13 @@ package Json selectionJson(const TableSelection s, size_t frameRows = size_t.max
 
 /// Style tokens of the cells (`cellStyle`): `{"row,col": "bg:success bold", ...}`, only cells with
 /// a style. `row` is the row of the frame passed in, `col` the column index in the shown frame.
-package Json cellStylesJson(DataFrame d, string delegate(size_t row, string column, Json value) cellStyle)
+package Json cellStylesJson(Json data, const string[] names, string delegate(size_t row, string column, Json value) cellStyle)
 {
 	auto styles = Json.emptyObject;
 	if (cellStyle is null)
 		return styles;
-	auto data = d.toTableJson().parseJsonString["data"];
-	foreach (r; 0 .. d.length)
-		foreach (c, n; d.columns)
+	foreach (r; 0 .. data.length)
+		foreach (c, n; names)
 		{
 			auto s = cellStyle(r, n, data[r][c]);
 			if (s.length)
@@ -294,7 +297,7 @@ package Json tableJson(DataFrame d, const ColumnConfig[string] columnConfig, con
 	auto ct = columnConfigJson(d.columns, columnConfig, totals, what);
 	if (ct["config"].length) j["config"] = ct["config"];
 	if (ct["totals"].length) j["totals"] = ct["totals"];
-	auto styles = cellStylesJson(d, cellStyle);
+	auto styles = cellStylesJson(j["data"], d.columns, cellStyle);
 	if (styles.length) j["styles"] = styles;
 	return j;
 }
@@ -343,7 +346,7 @@ mixin template DataElements()
 			throw new StreamlitAPIException(`dataframe(): onSelect must be "ignore" or "rerun"`);
 		if (!["single-row", "multi-row", "single-cell"].canFind(selectionMode))
 			throw new StreamlitAPIException(`dataframe(): selectionMode must be "single-row", "multi-row" or "single-cell"`);
-		auto shown = hasLabels(df) ? df.resetIndex() : df; // the row labels become the first columns
+		auto shown = shownFrame(df); // an index that holds data becomes the first columns
 		auto d = columnOrder.length ? shown[columnOrder] : shown;
 		if (rowKey.length && !d.columns.canFind(rowKey))
 			throw new StreamlitAPIException(`dataframe(): rowKey "` ~ rowKey ~ `" is not a column`);
@@ -392,7 +395,7 @@ mixin template DataElements()
 	void table(DataFrame df, bool hideIndex = false, ColumnConfig[string] columnConfig = null,
 		string[string] totals = null, string delegate(size_t row, string column, Json value) cellStyle = null)
 	{
-		auto j = tableJson(hasLabels(df) ? df.resetIndex() : df, columnConfig, totals, cellStyle, "table()");
+		auto j = tableJson(shownFrame(df), columnConfig, totals, cellStyle, "table()");
 		j["kind"] = "table";
 		j["hideIndex"] = hideIndex;
 		emit(j);
@@ -411,13 +414,8 @@ mixin template DataElements()
 		import std.array : join;
 		// a labelled index (a groupBy result, setIndex) is shown as read-only leading columns and kept in the
 		// result, as dataframe() shows it
-		string[] ixCols;
-		auto base = df;
-		if (hasLabels(df))
-		{
-			base = df.resetIndex();
-			ixCols = base.columns[0 .. base.columns.length - df.columns.length];
-		}
+		auto base = shownFrame(df);
+		auto ixCols = base.columns[0 .. base.columns.length - df.columns.length];
 		auto readOnly = disabled ~ ixCols;
 		auto ct = columnConfigJson(base.columns, columnConfig, null, "dataEditor()");
 		auto id = widgetId("data_editor", key, base.columns.join(","), base.length.to!string);
@@ -428,7 +426,8 @@ mixin template DataElements()
 		}, onChange, Json.emptyObject, false, (Json st_) {
 			long[] rowMap;
 			auto edited = applyEditorState(base, st_, rowMap, columnConfig, readOnly, numRows == "dynamic" ? maxRows : 0);
-			auto j = parseJsonString(imported!"pandaframe.io.json".toTableJson(columnOrder.length ? edited[columnOrder] : edited));
+			// the edited frame has row numbers only, so the payload has no index columns
+			auto j = imported!"streamlitd.dataframe".tableJson(columnOrder.length ? edited[columnOrder] : edited);
 			result = ixCols.length ? imported!"streamlitd.dataelements".withIndexOf(edited.setIndex(ixCols), df) : edited;
 			if (ct["config"].length) j["config"] = ct["config"];
 			j["rowMap"] = toJ(rowMap);

@@ -24,7 +24,12 @@ st.scatterChart(df, x: "costs", y: ["sales"], color: "team", size: "day");
 st.lineChart(df, x: "day", y: ["sales"], color: "#ff4b4b", height: 200, xLabel: "Day", yLabel: "€");
 ```
 
-- Without `x`, the row index is used.
+- Without `x`, the index is used: a `groupBy` result is plotted against its keys, a date index gives a time
+  axis, and plain row numbers are used otherwise. With a two-level index and one series, the first level is
+  the x axis and the second the color; with more levels or series, the x axis shows the labels joined
+  ("North / apple").
+- A `Series` works too: its values are drawn against its index, and its name labels the y axis ("value"
+  without one).
 - Without `y`, every numeric column except `x` (and `color`) is used.
 - Several `y` columns become several series only without `color`. With `color`, only the first of
   `y` (or the first numeric column) is drawn: a column name splits it into a series per value, a
@@ -35,6 +40,17 @@ st.lineChart(df, x: "day", y: ["sales"], color: "#ff4b4b", height: 200, xLabel: 
 - Date and time columns become time axes, shown in the viewer's time zone; times within one day get
   clock labels (`14:05:30`), e.g. for a live chart of the last minutes.
 - Line and scatter charts support zoom and pan with the mouse wheel and drag.
+
+Series and grouped frames:
+
+<!-- wrap -->
+```d
+auto sales = series([10.0, 14, 9, 17], index: dateRange("2026-11-01", periods: 4), name: "sales");
+st.lineChart(sales);                                          // a time axis from the date index
+auto orders = frame("region", ["N", "S", "N"], "product", ["a", "a", "b"], "qty", [3, 5, 2]);
+st.barChart(orders["region"].valueCounts());                  // one bar per region
+st.barChart(orders.groupBy(["region", "product"])[["qty"]].sum()); // x: region, color: product
+```
 
 ![charts](images/charts.png)
 

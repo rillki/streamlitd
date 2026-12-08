@@ -1592,6 +1592,56 @@ unittest
 	at.setValueById(ed["id"].get!string, parseJsonString(`{"edited": {"1": {"v": 20, "k": "zzz"}}}`)).run();
 	assert(result.index.name == "k" && result.index.toArray!string == ["a", "b"], result.to!string);
 	assert(result.columns == ["v"] && result["v"].toArray!long == [4, 20], result.to!string);
+
+	// a uint64 value is sent with its exact digits
+	auto big = frame("n", [1, 2]);
+	big["u"] = new Series(Column.fromScalars([Scalar(ulong.max), Scalar(1UL)]));
+	auto bt = new AppTest((St st) { st.dataEditor(big, key: "u"); }).run();
+	auto be = bt.elements("data_editor")[0];
+	assert(be["data"][0].toString == `[1,18446744073709551615]`, be["data"].toString);
+}
+
+// ---------------------------------------------------------------- an index named like a column; Series charts
+
+unittest
+{
+	// the key kept both as index and as column: tables, the editor and charts still show it
+	auto kept = frame("region", ["N", "S", "N"], "v", [1, 2, 3]).groupBy("region").agg(["region": Agg.count, "v": Agg.sum]);
+	DataFrame edited;
+	auto at = new AppTest((St st) {
+		st.dataframe(kept);
+		st.table(kept);
+		edited = st.dataEditor(kept, key: "k");
+		st.barChart(kept, y: ["v"]);
+	}).run();
+	assert(at.exceptions.length == 0, at.exceptions.to!string);
+	foreach (kind; ["dataframe", "table", "data_editor"])
+	{
+		auto e = at.elements(kind)[0];
+		assert(e["columns"][0]["name"].get!string == "region (index)" && e["columns"][1]["name"].get!string == "region",
+			kind ~ ": " ~ e["columns"].toString);
+	}
+	assert(edited.index.name == "region" && edited.columns == ["region", "v"], edited.to!string);
+
+	// charts of a Series: the values against the index
+	auto daily = series([3.0, 5, 4], index: dateRange("2024-03-01", periods: 3), name: "sales");
+	auto counts = frame("p", ["a", "b", "a"]).groupBy("p").size();
+	auto ct = new AppTest((St st) {
+		st.lineChart(daily);
+		st.barChart(counts);
+		st.areaChart(series([1, 2, 3]));
+		st.scatterChart(daily, height: 200);
+		st.vegaLiteChart(`{"mark": "bar"}`, counts);
+	}).run();
+	assert(ct.exceptions.length == 0, ct.exceptions.to!string);
+	auto specs = ct.elements("vega_lite");
+	assert(specs.length == 5);
+	auto line = specs[0]["spec"];
+	assert(line["encoding"]["x"]["type"].get!string == "temporal" && line["encoding"]["y"]["field"].get!string == "sales",
+		line.toString);
+	assert(specs[1]["spec"]["encoding"]["x"]["field"].get!string == "p", specs[1].toString);
+	assert(specs[2]["spec"]["encoding"]["y"]["field"].get!string == "value", specs[2].toString);
+	assert(specs[4]["spec"]["data"]["values"][0]["p"].get!string == "a", specs[4].toString);
 }
 
 // ---------------------------------------------------------------- cacheData hands out copies (shared by all sessions)

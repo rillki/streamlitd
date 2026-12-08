@@ -795,12 +795,42 @@ void scatterChart(DataFrame df, string x = null, string[] y = null, string color
 `st.scatter_chart`
 
 ```d
+void lineChart(imported!"pandaframe.series".Series s, string color = null, int height = 0, string xLabel = null, string yLabel = null, bool useContainerWidth = true)
+```
+`st.line_chart` of a Series: its values against its index (a date index gives a time axis).
+
+```d
+void areaChart(imported!"pandaframe.series".Series s, string color = null, int height = 0, string xLabel = null, string yLabel = null, bool stack = true, bool useContainerWidth = true)
+```
+`st.area_chart` of a Series.
+
+```d
+void barChart(imported!"pandaframe.series".Series s, string color = null, int height = 0, string xLabel = null, string yLabel = null, bool horizontal = false, bool useContainerWidth = true)
+```
+`st.bar_chart` of a Series (e.g. `df["region"].valueCounts()`).
+
+```d
+void scatterChart(imported!"pandaframe.series".Series s, string color = null, int height = 0, string xLabel = null, string yLabel = null, bool useContainerWidth = true)
+```
+`st.scatter_chart` of a Series.
+
+```d
 void vegaLiteChart(Json spec, DataFrame data = null, bool useContainerWidth = true)
 ```
 `st.vega_lite_chart` — any Vega-Lite spec; if `data` is given it becomes the spec's data.
 
 ```d
 void vegaLiteChart(string spec, DataFrame data = null, bool useContainerWidth = true)
+```
+ditto, spec as JSON text.
+
+```d
+void vegaLiteChart(Json spec, imported!"pandaframe.series".Series data, bool useContainerWidth = true)
+```
+ditto, with a Series as the data (one column, named after the Series or "value", after its index).
+
+```d
+void vegaLiteChart(string spec, imported!"pandaframe.series".Series data, bool useContainerWidth = true)
 ```
 ditto, spec as JSON text.
 
@@ -1716,14 +1746,24 @@ bool hasLabels(DataFrame df)
 Whether the frame's row labels are data worth showing: a named index (the keys of a `groupBy(...).sum()`, a `setIndex("day")`), a MultiIndex, or labels that are not integers. Tables and charts show such an index as their first column(s). The unnamed integer labels that filtering and sorting leave are not shown: the tables number their rows themselves.
 
 ```d
+DataFrame shownFrame(DataFrame df)
+```
+The frame as tables and charts show it: when its index holds data (`hasLabels`), the index levels become the first columns. Each gets the level's name, or "index" ("level_0", "level_1", ... for a MultiIndex); a name a column already has gets " (index)" added ("id (index)", then "id (index 2)", ...), so a frame that keeps its key both as index and as column (`setIndex("id", drop: false)`) still shows.
+
+```d
+Json[] columnJson(DataFrame df, string col)
+```
+The values of column `col` as JSON, encoded as in `tableJson`. Numbers, text and booleans are converted directly; dates, datetimes, durations, categories and other values take pandaframe's table encoding.
+
+```d
 Json tableJson(DataFrame df)
 ```
-The table payload: `{"columns": [{"name", "type"}], "data": [[...row...]]}`, with the index as the first column when it has labels (`hasLabels`). `type` is the column's `ColumnKind`; dates are `2024-01-02`, datetimes ISO 8601, missing values `null`.
+The table payload: `{"columns": [{"name", "type"}], "data": [[...row...]]}`, of the frame as `shownFrame` gives it. `type` is the column's `ColumnKind`; dates are `2024-01-02`, datetimes ISO 8601, missing values and NaN `null`. The same as `parseJsonString(toTableJson(...))`, without writing and parsing the text.
 
 ```d
 Json recordsJson(DataFrame df)
 ```
-The rows as `[{column: value}]` records (Vega-Lite's `data.values`), with the values encoded as in `tableJson`.
+The rows as `[{column: value}]` records (Vega-Lite's `data.values`), of the frame as `shownFrame` gives it, with the values encoded as in `tableJson`.
 
 ```d
 ColumnKind columnKindOf(DataFrame df, string col)

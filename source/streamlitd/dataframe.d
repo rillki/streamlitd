@@ -13,6 +13,7 @@ import vibe.data.json;
 
 import pandaframe.column : Column;
 import pandaframe.dtype : DType, DateTime64;
+import std.datetime.date : Date;
 import pandaframe.frame : DataFrame, ColumnKind, columnKind;
 import pandaframe.scalar : Scalar;
 import pandaframe.io.json : toTableJson;
@@ -27,31 +28,145 @@ bool hasLabels(DataFrame df)
 	return ix.isMulti || ix.name.length > 0 || (!ix.isRange && ix.dtype != DType.int64);
 }
 
-/// The table payload: `{"columns": [{"name", "type"}], "data": [[...row...]]}`, with the index as the
-/// first column when it has labels (`hasLabels`). `type` is the column's `ColumnKind`; dates are
-/// `2024-01-02`, datetimes ISO 8601, missing values `null`.
-Json tableJson(DataFrame df)
+/// The frame as tables and charts show it: when its index holds data (`hasLabels`), the index levels become the
+/// first columns. Each gets the level's name, or "index" ("level_0", "level_1", ... for a MultiIndex); a name a
+/// column already has gets " (index)" added ("id (index)", then "id (index 2)", ...), so a frame that keeps its
+/// key both as index and as column (`setIndex("id", drop: false)`) still shows.
+DataFrame shownFrame(DataFrame df)
 {
-	return parseJsonString(df.toTableJson(index: hasLabels(df)));
+	if (!hasLabels(df))
+		return df;
+	auto ix = df.index;
+	immutable levels = ix.isMulti ? ix.nlevels : 1;
+	bool[string] taken;
+	foreach (c; df.columns)
+		taken[c] = true;
+	string[] names;
+	foreach (k; 0 .. levels)
+	{
+		string base = ix.isMulti ? ix.names[k] : ix.name;
+		if (!base.length)
+			base = levels == 1 ? "index" : "level_" ~ k.to!string;
+		string n = base;
+		for (int i = 1; n in taken; i++)
+			n = base ~ (i == 1 ? " (index)" : " (index " ~ i.to!string ~ ")");
+		taken[n] = true;
+		names ~= n;
+	}
+	return (levels == 1 ? df.renameAxis(names[0]) : df.renameAxis(names)).resetIndex();
 }
 
-/// The rows as `[{column: value}]` records (Vega-Lite's `data.values`), with the values encoded as in
-/// `tableJson`.
+/// The values of column `col` as JSON, encoded as in `tableJson`. Numbers, text and booleans are converted
+/// directly; dates, datetimes, durations, categories and other values take pandaframe's table encoding.
+Json[] columnJson(DataFrame df, string col)
+{
+	import std.math : isFinite;
+	import pandaframe.dtype : NumWidth;
+
+	auto c = df.column(col);
+	auto r = new Json[c.length];
+	if (!c.isCategorical)
+		switch (c.dtype)
+		{
+			case DType.int64:
+				auto a = c.array!long;
+				if (c.width == NumWidth.uint64) // the unsigned value's digits (a JSON number may be that large)
+					foreach (i, v; a)
+						r[i] = c.isNull(i) ? Json(null) : parseJsonString((cast(ulong) v).to!string);
+				else
+					foreach (i, v; a)
+						r[i] = c.isNull(i) ? Json(null) : Json(v);
+				return r;
+			case DType.float64:
+				foreach (i, v; c.array!double)
+					r[i] = c.isNull(i) || !isFinite(v) ? Json(null) : Json(v);
+				return r;
+			case DType.bool_:
+				foreach (i, v; c.array!bool)
+					r[i] = c.isNull(i) ? Json(null) : Json(v);
+				return r;
+			case DType.string_:
+				foreach (i, v; c.array!string)
+					r[i] = c.isNull(i) ? Json(null) : Json(v);
+				return r;
+			case DType.date:
+				foreach (i, v; c.array!Date)
+					r[i] = c.isNull(i) ? Json(null) : Json(v.toISOExtString);
+				return r;
+			case DType.datetime:
+				if (c.tz !is null)
+					break; // aware: local time and offset, as pandaframe writes them
+				foreach (i, v; c.array!DateTime64)
+					r[i] = c.isNull(i) ? Json(null) : Json(isoDateTime(v));
+				return r;
+			default:
+				break;
+		}
+	auto t = parseJsonString(new DataFrame([col], [c]).toTableJson());
+	foreach (size_t i, row; t["data"])
+		r[i] = row[0];
+	return r;
+}
+
+// a naive datetime as the table JSON writes it: ISO 8601, the fraction without trailing zeros
+private string isoDateTime(DateTime64 t)
+{
+	import std.string : indexOf, stripRight;
+
+	string s = t.toString;
+	s = s.length > 10 ? s[0 .. 10] ~ "T" ~ s[11 .. $] : s ~ "T00:00:00";
+	if (s.indexOf('.') >= 0)
+	{
+		s = s.stripRight("0");
+		if (s[$ - 1] == '.')
+			s = s[0 .. $ - 1];
+	}
+	return s;
+}
+
+/// The table payload: `{"columns": [{"name", "type"}], "data": [[...row...]]}`, of the frame as `shownFrame`
+/// gives it. `type` is the column's `ColumnKind`; dates are `2024-01-02`, datetimes ISO 8601, missing values
+/// and NaN `null`. The same as `parseJsonString(toTableJson(...))`, without writing and parsing the text.
+Json tableJson(DataFrame df)
+{
+	auto d = shownFrame(df);
+	auto names = d.columns;
+	auto cols = new Json[names.length];
+	auto vals = new Json[][names.length];
+	foreach (k, n; names)
+	{
+		cols[k] = Json(["name": Json(n), "type": Json(columnKind(d.column(n)).to!string)]);
+		vals[k] = columnJson(d, n);
+	}
+	auto data = new Json[d.length];
+	foreach (i; 0 .. d.length)
+	{
+		auto row = new Json[names.length];
+		foreach (k; 0 .. names.length)
+			row[k] = vals[k][i];
+		data[i] = Json(row);
+	}
+	return Json(["columns": Json(cols), "data": Json(data)]);
+}
+
+/// The rows as `[{column: value}]` records (Vega-Lite's `data.values`), of the frame as `shownFrame` gives it,
+/// with the values encoded as in `tableJson`.
 Json recordsJson(DataFrame df)
 {
-	auto t = tableJson(df);
-	string[] names;
-	foreach (c; t["columns"])
-		names ~= c["name"].get!string;
-	auto a = Json.emptyArray;
-	foreach (row; t["data"])
+	auto d = shownFrame(df);
+	auto names = d.columns;
+	auto vals = new Json[][names.length];
+	foreach (k, n; names)
+		vals[k] = columnJson(d, n);
+	auto a = new Json[d.length];
+	foreach (i; 0 .. d.length)
 	{
-		auto o = Json.emptyObject;
-		foreach (i, n; names)
-			o[n] = row[i];
-		a.appendArrayElement(o);
+		Json[string] o;
+		foreach (k, n; names)
+			o[n] = vals[k][i];
+		a[i] = Json(o);
 	}
-	return a;
+	return Json(a);
 }
 
 /// The kind of column `col` (throws `KeyError` when there is no such column).
@@ -377,22 +492,25 @@ string csvText(DataFrame df, char separator = ',', bool safe = false)
 		}
 	}
 
-	auto t = parseJsonString(df.toTableJson());
+	auto names = df.columns;
+	auto vals = new Json[][names.length];
+	foreach (k, n; names)
+		vals[k] = columnJson(df, n);
 	auto o = appender!string;
-	foreach (size_t i, c; t["columns"])
+	foreach (k, n; names)
 	{
-		if (i)
+		if (k)
 			o ~= separator;
-		o ~= esc(c["name"].get!string);
+		o ~= esc(n);
 	}
 	o ~= '\n';
-	foreach (row; t["data"])
+	foreach (r; 0 .. df.length)
 	{
-		foreach (size_t i, v; row)
+		foreach (k; 0 .. names.length)
 		{
-			if (i)
+			if (k)
 				o ~= separator;
-			o ~= esc(text(v));
+			o ~= esc(text(vals[k][r]));
 		}
 		o ~= '\n';
 	}
@@ -445,4 +563,48 @@ unittest
 	assert(csvText(f, ',', true) == "v\n\"'=HYPERLINK(\"\"x\"\")\"\n-5\n'+cmd\n'@SUM(A1)\nok\n-1.5e3\n", csvText(f, ',', true));
 	assert(csvText(f).canFind("\n+cmd\n"));
 	assert(csvText(df).startsWith("name,age,score,ok\nann,31,1.5,true\nbob,25,,false\n"), csvText(df));
+}
+
+unittest
+{
+	import pandaframe;
+	import std.datetime : DateTime, Date;
+	import std.typecons : Nullable;
+
+	// the payload built from the columns equals pandaframe's table JSON, for every kind of column
+	auto df = frame("i", [1, 2, 3], "f", [1.5, double.nan, double.infinity], "s", ["a", "", "c"],
+		"b", [true, false, true], "d", [Date(2024, 1, 2), Date(2024, 2, 3), Date(2024, 3, 4)],
+		"t", [DateTime(2024, 1, 2, 9, 0, 0), DateTime(2024, 1, 2, 9, 30, 0), DateTime(2024, 1, 3, 0, 0, 0)]);
+	df["u"] = new Series(Column.fromScalars([Scalar(ulong.max), Scalar(1UL), Scalar(2UL)]));
+	df["c"] = df["s"].astype("category");
+	df["n"] = series([Nullable!long(1), Nullable!long.init, Nullable!long(3)]);
+	df["tz"] = df["t"].dt.tzLocalize("Asia/Almaty");
+	df["ms"] = series([DateTime64.parse("2024-01-02 09:00:00.250"), DateTime64.parse("2024-01-02 00:00:00"),
+		DateTime64.parse("2024-01-02 09:00:00.000001")]);
+	df["dn"] = series([Nullable!Date(Date(2024, 1, 2)), Nullable!Date.init, Nullable!Date(Date(1, 1, 1))]);
+	auto signed = df.drop(columns: ["u"]); // pandaframe's table JSON writes a uint64 value as signed
+	assert(tableJson(signed) == parseJsonString(signed.toTableJson()), tableJson(signed).toString ~ "\n" ~ signed.toTableJson());
+	assert(tableJson(df)["data"][0][6].toString == "18446744073709551615", tableJson(df)["data"][0].toString);
+	assert(csvText(df[["u"]]) == "u\n18446744073709551615\n1\n2\n", csvText(df[["u"]]));
+	auto g = df.groupBy("s").sum(numericOnly: true);
+	assert(tableJson(g) == parseJsonString(g.toTableJson(index: true)), tableJson(g).toString);
+	foreach (n; df.columns)
+		foreach (i; 0 .. df.length)
+			assert(columnJson(df, n)[i] == cellJson(df, i, n), n);
+	assert(recordsJson(df)[0]["u"] == tableJson(df)["data"][0][6]);
+
+	// an index named like a column is shown under another name instead of failing
+	auto k = frame("id", ["a", "b"], "v", [1, 2]).setIndex("id", drop: false);
+	assert(shownFrame(k).columns == ["id (index)", "id", "v"], shownFrame(k).columns.to!string);
+	auto agg = frame("region", ["N", "S", "N"], "v", [1, 2, 3]).groupBy("region").agg(["region": Agg.count, "v": Agg.sum]);
+	assert(shownFrame(agg).columns == ["region (index)", "region", "v"], shownFrame(agg).columns.to!string);
+	auto un = frame("index", [5, 6], "x", ["a", "b"]).setIndex("x").renameAxis(cast(string) null);
+	assert(shownFrame(un).columns == ["index (index)", "index"], shownFrame(un).columns.to!string);
+	auto twice = frame("k", [1, 2], "k (index)", [3, 4], "v", ["a", "b"]).setIndex("v").renameAxis("k");
+	assert(shownFrame(twice).columns == ["k (index 2)", "k", "k (index)"], shownFrame(twice).columns.to!string);
+	auto multi = frame("a", ["x", "y"], "b", [1, 2], "v", [3.0, 4]).setIndex(["a", "b"]);
+	multi["a"] = [7, 8];
+	assert(shownFrame(multi).columns == ["a (index)", "b", "v", "a"], shownFrame(multi).columns.to!string);
+	assert(tableJson(multi)["columns"].length == 4);
+	assert(!hasLabels(shownFrame(k)) && shownFrame(frame("v", [1])).columns == ["v"]);
 }

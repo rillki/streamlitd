@@ -128,6 +128,7 @@ and `labelVisibility: "visible" | "hidden" | "collapsed"`.
 | (no equivalent) | `st.dataframe(df, groupBy: ["manager", "supplier"], totals: [...], expanded: 1)`: tree rows; `sel.group` |
 | `st.line_chart(df, x="d", y=["a","b"], color=)` | `st.lineChart(df, x: "d", y: ["a", "b"], color:)` |
 | `st.bar_chart(..., horizontal=True, stack=False)` | `st.barChart(..., horizontal: true, stack: false)` |
+| `st.line_chart(series)`, `st.bar_chart(df["k"].value_counts())` | `st.lineChart(series)`, `st.barChart(df["k"].valueCounts())` |
 | `st.area_chart`, `st.scatter_chart(size=)` | `st.areaChart`, `st.scatterChart(size:)` |
 | `st.vega_lite_chart(df, spec)` | `st.vegaLiteChart(spec, df)` (`Json` or JSON string) |
 | `st.altair_chart(chart)` | `st.vegaLiteChart(chart.to_json())`: Altair produces Vega-Lite |

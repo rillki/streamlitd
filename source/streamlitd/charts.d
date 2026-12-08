@@ -5,7 +5,7 @@ import std.algorithm : canFind, map, filter;
 import std.array : array, replace, join;
 import vibe.data.json;
 
-import pandaframe : DataFrame, ColumnKind, frame;
+import pandaframe : DataFrame, ColumnKind, frame, Agg;
 import streamlitd.dataframe;
 import streamlitd.util;
 
@@ -115,11 +115,35 @@ unittest
 Json buildChartSpec(string mark, DataFrame df, string x, string[] y, string color, int height,
 	string xLabel, string yLabel, bool stack = true, bool horizontal = false, string size = null)
 {
-	// a frame with row labels (e.g. a groupBy result) is plotted against them, as Streamlit does
-	if (x.length == 0 && hasLabels(df) && !df.index.isMulti)
+	// a frame whose index holds data (a groupBy result) is plotted against it, as Streamlit does
+	if (x.length == 0 && hasLabels(df))
 	{
-		df = df.resetIndex();
-		x = df.columns[0];
+		immutable levels = df.index.isMulti ? df.index.nlevels : 1;
+		df = shownFrame(df);
+		auto lv = df.columns[0 .. levels];
+		if (y.length == 0) // the values: numeric columns other than the index levels
+			y = df.columns[levels .. $].filter!(c => c != color &&
+				(columnKindOf(df, c) == ColumnKind.integer || columnKindOf(df, c) == ColumnKind.number)).array;
+		if (levels == 1)
+			x = lv[0];
+		else if (levels == 2 && y.length == 1 && color.length == 0)
+		{
+			x = lv[0]; // two levels, one series: the first on x, the second as colour
+			color = lv[1];
+		}
+		else
+		{
+			// the labels joined, as text: "North / apple"
+			auto parts = lv.map!(n => columnJson(df, n)).array;
+			auto text = new string[df.length];
+			foreach (i; 0 .. df.length)
+				text[i] = parts.map!(p => p[i].type == Json.Type.string ? p[i].get!string : p[i].toString).join(" / ");
+			x = lv.join(" / ");
+			while (df.columns.canFind(x))
+				x ~= " (index)";
+			df = df.copy();
+			df[x] = text;
+		}
 	}
 	// data as records, with an index column when x is not given
 	auto values = recordsJson(df);
@@ -281,6 +305,40 @@ mixin template Charts()
 		chartImpl("point", df, x, y, color, height, xLabel, yLabel, false, false, useContainerWidth, size);
 	}
 
+	// a Series as a frame of one column, named after it ("value" when it has no name); its index is the x axis
+	private static DataFrame seriesFrame(imported!"pandaframe.series".Series s)
+	{
+		return s.toFrame(s.name.length ? s.name : "value");
+	}
+
+	/// `st.line_chart` of a Series: its values against its index (a date index gives a time axis).
+	void lineChart(imported!"pandaframe.series".Series s, string color = null, int height = 0, string xLabel = null,
+		string yLabel = null, bool useContainerWidth = true)
+	{
+		lineChart(seriesFrame(s), null, null, color, height, xLabel, yLabel, useContainerWidth);
+	}
+
+	/// `st.area_chart` of a Series.
+	void areaChart(imported!"pandaframe.series".Series s, string color = null, int height = 0, string xLabel = null,
+		string yLabel = null, bool stack = true, bool useContainerWidth = true)
+	{
+		areaChart(seriesFrame(s), null, null, color, height, xLabel, yLabel, stack, useContainerWidth);
+	}
+
+	/// `st.bar_chart` of a Series (e.g. `df["region"].valueCounts()`).
+	void barChart(imported!"pandaframe.series".Series s, string color = null, int height = 0, string xLabel = null,
+		string yLabel = null, bool horizontal = false, bool useContainerWidth = true)
+	{
+		barChart(seriesFrame(s), null, null, color, height, xLabel, yLabel, true, horizontal, useContainerWidth);
+	}
+
+	/// `st.scatter_chart` of a Series.
+	void scatterChart(imported!"pandaframe.series".Series s, string color = null, int height = 0, string xLabel = null,
+		string yLabel = null, bool useContainerWidth = true)
+	{
+		scatterChart(seriesFrame(s), null, null, color, null, height, xLabel, yLabel, useContainerWidth);
+	}
+
 	/// `st.vega_lite_chart` — any Vega-Lite spec; if `data` is given it becomes the spec's data.
 	void vegaLiteChart(Json spec, DataFrame data = null, bool useContainerWidth = true)
 	{
@@ -296,6 +354,18 @@ mixin template Charts()
 	void vegaLiteChart(string spec, DataFrame data = null, bool useContainerWidth = true)
 	{
 		vegaLiteChart(parseJsonString(spec), data, useContainerWidth);
+	}
+
+	/// ditto, with a Series as the data (one column, named after the Series or "value", after its index).
+	void vegaLiteChart(Json spec, imported!"pandaframe.series".Series data, bool useContainerWidth = true)
+	{
+		vegaLiteChart(spec, seriesFrame(data), useContainerWidth);
+	}
+
+	/// ditto, spec as JSON text.
+	void vegaLiteChart(string spec, imported!"pandaframe.series".Series data, bool useContainerWidth = true)
+	{
+		vegaLiteChart(parseJsonString(spec), seriesFrame(data), useContainerWidth);
 	}
 
 	/// `st.map` — points on an interactive map (Leaflet). Latitude/longitude columns are detected
@@ -422,4 +492,15 @@ unittest
 	auto k = buildChartSpec("bar", frame("k", ["a", "b", "a"], "v", [1, 2, 3]).groupBy("k").sum(), null, null, null, 0, null, null);
 	assert(k["encoding"]["x"]["field"].get!string == "k" && k["encoding"]["y"]["field"].get!string == "v");
 	assert(k["data"]["values"][0]["v"].get!long == 4);
+	// a two-level index: the first level on x, the second as colour; with several values: joined labels
+	auto two = frame("r", ["N", "N", "S"], "p", ["a", "b", "a"], "v", [1, 2, 3], "w", [4.0, 5, 6]).groupBy(["r", "p"]).sum();
+	auto t1 = buildChartSpec("bar", two, null, ["v"], null, 0, null, null);
+	assert(t1["encoding"]["x"]["field"].get!string == "r" && t1["encoding"]["color"]["field"].get!string == "p", t1.toString);
+	auto t2 = buildChartSpec("bar", two, null, null, null, 0, null, null);
+	assert(t2["encoding"]["x"]["field"].get!string == "r / p", t2.toString);
+	assert(t2["transform"][0]["fold"].length == 2 && t2["data"]["values"][0]["r / p"].get!string == "N / a", t2.toString);
+	// the key kept as a column too: charted against the index, the column is not a series
+	auto kept = frame("region", ["N", "S", "N"], "v", [1, 2, 3]).groupBy("region").agg(["region": Agg.count, "v": Agg.sum]);
+	auto t3 = buildChartSpec("bar", kept, null, ["v"], null, 0, null, null);
+	assert(t3["encoding"]["x"]["field"].get!string == "region (index)", t3.toString);
 }
